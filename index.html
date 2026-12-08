@@ -10,7 +10,7 @@ h1{text-align:center;margin:5px 0} .sub{text-align:center;color:#666;font-size:1
 .card{background:white;padding:15px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
 button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:6px}
-.btn-green{background:#16a34a;color:white} .btn-dark{background:#111;color:white} .btn-red{background:#dc2626;color:white} .btn-blue{background:#2563eb;color:white} .btn-orange{background:#f59e0b;color:white} .btn-grey{background:#e5e7eb;color:#111}
+.btn-green{background:#16a34a;color:white} .btn-dark{background:#111;color:white} .btn-red{background:#dc2626;color:white} .btn-blue{background:#2563eb;color:white} .btn-orange{background:#f59e0b;color:white}
 table{width:100%;background:white;border-collapse:collapse}
 td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;vertical-align:top}
 img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
@@ -28,16 +28,15 @@ small{color:#666}
 </head>
 <body>
 <div id="loginScreen" class="card" style="margin-top:30px">
-<h1 id="secretTitle" onclick="tapSecret()" style="cursor:pointer;user-select:none">💰 Savings Accounts</h1>
+<h1>💰 Savings Accounts</h1>
 <p class="sub">Welcome, Member</p>
 <button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white;font-weight:normal">View everything - Cannot edit</small></button>
 <p style="text-align:center;font-size:11px;color:#ccc;margin-top:15px">Savings Accounts • Iganga</p>
+<!-- ADMIN ONLY SHOWS ON SECRET LINK ?admin=uzair2026 - Password NEVER shown on screen -->
 <div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
-<p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin Only</b></p>
+<p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin</b></p>
 <input id="passInput" type="password" placeholder="Enter Admin Password">
 <button class="btn-green" onclick="login()">Login as Admin</button>
-<p style="text-align:center;font-size:12px;color:#888">Default password: 1234</p>
-<button onclick="hideAdmin()" style="background:none;color:#999;font-size:12px">Hide Admin</button>
 </div>
 </div>
 <div id="main" class="hidden">
@@ -74,23 +73,22 @@ small{color:#666}
 </div>
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <script>
-const ADMIN_PASS = "1234";
+// === SECRET SETTINGS - CHANGE THESE TWO, DO NOT SHARE THEM ===
+const ADMIN_PASS = "1234"; // Your admin password - NOT shown on site anymore
+const SECRET_LINK_KEY = "uzair2026"; // Your secret link word - change this to anything you want
+// Members link: https://saving-accounts.vercel.app
+// Your secret Admin link: https://saving-accounts.vercel.app/?admin=uzair2026
 let data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]');
 let editingIndex = -1; let receiptForIndex = -1;
 let isAdmin = false;
-let secretTaps = 0; let lastTap = 0;
 document.getElementById('date').valueAsDate = new Date();
-function tapSecret(){
-  let now = Date.now();
-  if(now - lastTap > 1500) secretTaps = 0;
-  lastTap = now; secretTaps++;
-  if(secretTaps >= 5){
+// Show Admin ONLY if secret link is used
+(function(){
+  let params = new URLSearchParams(window.location.search);
+  if(params.get('admin') === SECRET_LINK_KEY){
     document.getElementById('hiddenAdmin').classList.remove('hidden');
-    secretTaps = 0;
-    alert('Admin unlocked - enter password below');
   }
-}
-function hideAdmin(){ document.getElementById('hiddenAdmin').classList.add('hidden'); }
+})();
 function enterAsMember(){
   isAdmin = false;
   document.getElementById('loginScreen').classList.add('hidden');
@@ -112,7 +110,6 @@ function login(){
     document.getElementById('addFormCard').classList.remove('hidden');
     document.getElementById('perPersonHint').innerText = 'Tap ➕ Add Money to add more money to that person. Total updates automatically.';
     document.getElementById('actionHead').classList.remove('hidden');
-    hideAdmin();
     show();
   } else alert('Wrong password!');
 }
