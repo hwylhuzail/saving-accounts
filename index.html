@@ -86,6 +86,25 @@ let personShots = JSON.parse(localStorage.getItem('savingsPersonShots') || '{}')
 let editingIndex = -1; let receiptForIndex = -1; let shotForPerson = '';
 let isAdmin = false;
 document.getElementById('date').valueAsDate = new Date();
+// FIX: Migrate old receipt photos from main records into person's screenshot gallery so PDF never shows 0
+(function migrateOldPhotos(){
+  let changed = false;
+  data.forEach(r=>{
+    if(r.photo){
+      if(!personShots[r.name]) personShots[r.name]=[];
+      let already = personShots[r.name].some(s=>s.photo===r.photo);
+      if(!already){ personShots[r.name].push({date: r.date, photo: r.photo, amount: r.amount}); changed=true; }
+    }
+  });
+  if(changed) localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+})();
+// FIX: Count screenshots correctly - from BOTH person gallery AND main records, without double-counting
+function countScreenshotsFor(name){
+  let fromGallery = (personShots[name]||[]).length;
+  let fromRecords = data.filter(r=>r.name===name && r.photo).length;
+  // If gallery already includes record photos, gallery is the true count. If gallery is empty but records have photos, use records. Otherwise take the bigger one.
+  return Math.max(fromGallery, fromRecords);
+}
 (function(){
   let params = new URLSearchParams(window.location.search);
   if(params.get('admin') === SECRET_LINK_KEY){
@@ -132,7 +151,8 @@ function saveRecord(){
     else { data.push({name, phone, amount, date, photo: photoData || ''}); alert('Saved: ' + amount.toLocaleString() + ' UGX for ' + name); }
     if(photoData){
       if(!personShots[name]) personShots[name]=[];
-      personShots[name].push({date, photo: photoData, amount});
+      let already = personShots[name].some(s=>s.photo===photoData);
+      if(!already) personShots[name].push({date, photo: photoData, amount});
       localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
     }
     localStorage.setItem('savingsAccounts', JSON.stringify(data)); cancelEdit(); show();
@@ -151,7 +171,6 @@ function addMoneyToPerson(name, phone){
   window.scrollTo({top:0, behavior:'smooth'});
   document.getElementById('amount').focus();
 }
-// NEW: Add screenshot directly from Total For Each Person section - kept forever
 function addShotForPerson(name){
   if(!isAdmin) return alert('Members cannot add screenshots.');
   shotForPerson = name;
@@ -188,17 +207,21 @@ function editRecord(i){
 }
 function cancelEdit(){ editingIndex = -1; document.getElementById('name').value=''; document.getElementById('phone').value=''; document.getElementById('amount').value=''; document.getElementById('photo').value=''; document.getElementById('date').valueAsDate = new Date(); document.getElementById('formTitle').innerText = '➕ Add New Saving'; document.getElementById('saveBtn').innerText = 'Save Record'; document.getElementById('cancelEditBtn').classList.add('hidden'); }
 function addReceiptLater(i){ if(!isAdmin) return alert('Members cannot add receipts.'); receiptForIndex = i; document.getElementById('receiptPicker').click(); }
-document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); let nm = data[receiptForIndex].name; if(!personShots[nm]) personShots[nm]=[]; personShots[nm].push({date: data[receiptForIndex].date, photo: r.result, amount: data[receiptForIndex].amount}); localStorage.setItem('savingsPersonShots', JSON.stringify(personShots)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
+document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); let nm = data[receiptForIndex].name; if(!personShots[nm]) personShots[nm]=[]; let already = personShots[nm].some(s=>s.photo===r.result); if(!already) personShots[nm].push({date: data[receiptForIndex].date, photo: r.result, amount: data[receiptForIndex].amount}); localStorage.setItem('savingsPersonShots', JSON.stringify(personShots)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
 function deleteRecord(i){ if(!isAdmin) return alert('Members cannot delete.'); if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); }
 function show(){
   let q = document.getElementById('search').value.toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
   data.forEach((r)=>{ grand += r.amount; let key = r.name; per[key] = (per[key]||0) + r.amount; perPhone[key] = r.phone; });
-  // Also include people who only have screenshots but no deposit yet
   for(let k in personShots){ if(!per[k]){ per[k]=0; perPhone[k]=''; } }
   let perHtml='';
   for(let k in per){
     let safeName = k.replace(/'/g, "\\'");
     let shots = personShots[k] || [];
+    // Also show old record photos if gallery is empty - so nothing looks missing
+    if(shots.length===0){
+      let recPhotos = data.filter(r=>r.name===k && r.photo);
+      shots = recPhotos.map(r=>({date:r.date, photo:r.photo, amount:r.amount}));
+    }
     let shotsHtml = '';
     if(shots.length>0){
       shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><a href="${s.photo}" target="_blank"><img class="shot" src="${s.photo}"></a>${isAdmin?`<button class="shot-del" onclick="deletePersonShot('${safeName}',${si})">x</button>`:''}<br><small>${s.date||''}</small></span>`).join('') + `</div></div>`;
@@ -221,14 +244,14 @@ async function downloadPDF(){
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     let grand = data.reduce((a,b)=>a+b.amount,0);
-    let per={}; data.forEach(r=>{ let k=r.name+' ('+r.phone+')'; per[k]=(per[k]||0)+r.amount; });
+    let per={}; let perPhoneMap={}; data.forEach(r=>{ let k=r.name+' ('+r.phone+')'; per[k]=(per[k]||0)+r.amount; perPhoneMap[k]=r.name; });
     let y = 15;
     doc.setFontSize(18); doc.text('Savings Accounts - Full Report', 14, y); y+=10;
     doc.setFontSize(11); doc.text('Date: ' + new Date().toLocaleString(), 14, y); y+=10;
     doc.setFontSize(13); doc.text('Total For Whole Group: ' + grand.toLocaleString() + ' UGX', 14, y); y+=10;
     doc.setFontSize(12); doc.text('Total For Each Person:', 14, y); y+=8;
     doc.setFontSize(11);
-    for(let k in per){ let cnt = (personShots[k.split(' (')[0]]||[]).length; doc.text(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 16, y); y+=7; if(y>270){ doc.addPage(); y=15; } }
+    for(let k in per){ let nameOnly = perPhoneMap[k]; let cnt = countScreenshotsFor(nameOnly); doc.text(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 16, y); y+=7; if(y>270){ doc.addPage(); y=15; } }
     y+=5; doc.setFontSize(12); doc.text('All Records:', 14, y); y+=8;
     doc.setFontSize(10); doc.text('Name | Phone | Money | Date | Receipt', 14, y); y+=6;
     doc.setFontSize(10);
