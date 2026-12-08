@@ -14,8 +14,8 @@ button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:bold;fo
 .btn-green{background:#16a34a;color:white} .btn-dark{background:#111;color:white} .btn-red{background:#dc2626;color:white} .btn-blue{background:#2563eb;color:white} .btn-orange{background:#f59e0b;color:white}
 table{width:100%;background:white;border-collapse:collapse}
 td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;vertical-align:top}
-img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
-img.sshot{width:55px;height:55px;object-fit:cover;border-radius:8px;border:1px solid #ddd;margin:2px}
+img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+img.sshot{width:68px!important;height:68px!important;object-fit:cover;border-radius:8px;border:1px solid #ddd;margin:2px;display:block;cursor:pointer}
 .total-box{background:#111;color:white;padding:16px;border-radius:12px;text-align:center}
 .total-box b{font-size:22px}
 .person-total{background:#f0fdf4;padding:12px;border-radius:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
@@ -28,9 +28,14 @@ small{color:#666}
 .add-shot-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#f59e0b;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
 .badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-bottom:8px}
 .badge-admin{background:#dcfce7;color:#166534} .badge-member{background:#dbeafe;color:#1e40af}
-.shot-wrap{display:flex;flex-wrap:wrap;gap:4px}
-.shot-item{position:relative;display:inline-block}
-.shot-del{position:absolute;top:-4px;right:-2px;background:red;color:white;border:none;border-radius:50%;width:18px!important;height:18px!important;padding:0!important;font-size:11px!important;line-height:1}
+.shot-wrap{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.shot-item{position:relative;display:inline-block;width:68px}
+.shot-item small{font-size:9px;display:block;text-align:center;white-space:nowrap;overflow:hidden}
+.shot-del{position:absolute;top:-4px;right:-2px;background:red;color:white;border:none;border-radius:50%;width:18px!important;height:18px!important;padding:0!important;font-size:11px!important;line-height:1;z-index:2}
+#imgViewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9999;padding:15px}
+#imgViewer.open{display:flex}
+#imgViewer img{max-width:95%;max-height:85%;border-radius:10px;background:white}
+#imgViewer button{position:absolute;top:15px;right:15px;width:40px!important;height:40px!important;background:red;color:white;border-radius:50%;font-size:20px;padding:0}
 </style>
 </head>
 <body>
@@ -79,6 +84,7 @@ small{color:#666}
 </div>
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
+<div id="imgViewer" onclick="closeViewer()"><button onclick="closeViewer()">X</button><img id="viewerImg" src="" onclick="event.stopPropagation()"></div>
 <script>
 const ADMIN_PASS = "1234";
 const SECRET_LINK_KEY = "uzair2026";
@@ -137,6 +143,8 @@ function countScreenshotsFor(name){
     document.getElementById('hiddenAdmin').classList.remove('hidden');
   }
 })();
+function openViewer(src){ document.getElementById('viewerImg').src = src; document.getElementById('imgViewer').classList.add('open'); }
+function closeViewer(){ document.getElementById('imgViewer').classList.remove('open'); document.getElementById('viewerImg').src=''; }
 function enterAsMember(){
   isAdmin = false;
   document.getElementById('loginScreen').classList.add('hidden');
@@ -161,8 +169,7 @@ function login(){
     show();
   } else alert('Wrong password!');
 }
-function logout(){ document.getElementById('main').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('passInput').value=''; }
-function saveRecord(){
+function logout(){ document.getElementById('main').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('passInput').value=''; }function saveRecord(){
   if(!isAdmin) return alert('Members cannot add. Only Admin can.');
   let name = document.getElementById('name').value.trim();
   let phone = document.getElementById('phone').value.trim();
@@ -256,7 +263,7 @@ function show(){
     }
     let shotsHtml = '';
     if(shots.length>0){
-      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><a href="${safeAttr(s.photo)}" target="_blank" rel="noopener"><img class="shot" src="${safeAttr(s.photo)}" alt="receipt"></a>${isAdmin?`<button class="shot-del" onclick="deletePersonShot(${JSON.stringify(k)},${si})">x</button>`:''}<br><small>${esc(s.date||'')}</small></span>`).join('') + `</div></div>`;
+      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><img class="shot" src="${safeAttr(s.photo)}" alt="receipt" onclick="openViewer('${safeAttr(s.photo)}')">${isAdmin?`<button class="shot-del" onclick="deletePersonShot(${JSON.stringify(k)},${si})">x</button>`:''}<br><small>${esc(s.date||'')}</small></span>`).join('') + `</div></div>`;
     } else {
       shotsHtml = `<small style="color:#999">No screenshots yet</small>`;
     }
@@ -267,7 +274,7 @@ function show(){
   document.getElementById('perPerson').innerHTML = perHtml;
   document.getElementById('grandTotal').innerText = grand.toLocaleString() + ' UGX';
   document.getElementById('memberCount').innerText = Object.keys(per).length + ' members | ' + data.length + ' deposits';
-  data.forEach((r,i)=>{ if(!(r.name||'').toLowerCase().includes(q) && !(r.phone||'').includes(q)) return; let actions = isAdmin ? `<td><button class="action-btn btn-orange" onclick="addReceiptLater(${i})">+ Receipt</button><button class="action-btn btn-blue" onclick="editRecord(${i})">Edit</button><button class="action-btn btn-red" onclick="deleteRecord(${i})">Delete</button></td>` : ''; html += `<tr><td>${r.photo?`<a href="${safeAttr(r.photo)}" target="_blank" rel="noopener"><img class="thumb" src="${safeAttr(r.photo)}" alt="receipt"></a>`:'No photo'}</td><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)}</small></td><td><b>${(Number(r.amount)||0).toLocaleString()}</b></td><td>${esc(r.date)}</td>${actions}</tr>`; });
+  data.forEach((r,i)=>{ if(!(r.name||'').toLowerCase().includes(q) && !(r.phone||'').includes(q)) return; let actions = isAdmin ? `<td><button class="action-btn btn-orange" onclick="addReceiptLater(${i})">+ Receipt</button><button class="action-btn btn-blue" onclick="editRecord(${i})">Edit</button><button class="action-btn btn-red" onclick="deleteRecord(${i})">Delete</button></td>` : ''; html += `<tr><td>${r.photo?`<img class="thumb" src="${safeAttr(r.photo)}" alt="receipt" onclick="openViewer('${safeAttr(r.photo)}')">`:'No photo'}</td><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)}</small></td><td><b>${(Number(r.amount)||0).toLocaleString()}</b></td><td>${esc(r.date)}</td>${actions}</tr>`; });
   document.getElementById('list').innerHTML = html || '<tr><td colspan="5" style="text-align:center">No records found</td></tr>';
 }
 async function downloadPDF(){
