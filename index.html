@@ -4,13 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Accounts</title>
-<link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
+<!-- FIX: v=4 forces phone to forget old broken cache -->
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="manifest" href="manifest.json?v=4">
 <meta name="theme-color" content="#111111">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- FIX: Fallback style so page still shows even if style.css fails -->
+<style>
+body{font-family:sans-serif;background:#eef2f5;margin:0}
+.topbar{background:#111;color:#fff;display:flex;align-items:center;gap:10px;padding:12px}
+.card{background:#fff;padding:15px;border-radius:12px;margin:12px}
+#loadError{display:none;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;padding:12px;border-radius:10px;margin:12px;text-align:center}
+#loadError button{background:#dc2626;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:bold}
+</style>
+<!-- FIX: defer = jsPDF no longer blocks page from opening -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -22,11 +32,18 @@
   <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
 </header>
 
+<div id="loadError">
+  <b>⚠️ Site files did not load (Vercel / Network)</b><br>
+  <small>Tap Retry. If it still fails, open Vercel > Redeploy.</small><br><br>
+  <button onclick="location.reload(true)">🔄 Retry Now</button>
+</div>
+<noscript><div style="background:#fee2e2;padding:12px;margin:12px;border-radius:10px;text-align:center">Please turn ON JavaScript in your browser to open Savings Accounts.</div></noscript>
+
 <!-- SIDE MENU -->
 <div id="sideMenu" class="side-menu">
   <button class="close-menu" onclick="toggleMenu()">✕</button>
   <div class="menu-profile">
-    <img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings">
+    <img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings" loading="lazy">
     <b>Nakawuka Ssakabusolo</b>
     <small>Save any time, any day</small>
   </div>
@@ -43,15 +60,15 @@
 <!-- LOGIN -->
 <div id="loginScreen" class="card login-card">
   <div class="hero">
-    <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving money">
+    <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving money" loading="lazy">
     <div class="hero-text"><h1>💰 Savings Accounts</h1><p>Save today, shine tomorrow</p></div>
   </div>
   <p class="sub">Welcome, Member</p>
   <button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
   <div class="visual-row">
-    <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money">
-    <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group">
-    <img src="https://images.unsplash.com/photo-1607863680198-23d4b2565df0?w=400&q=80" alt="Coins">
+    <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money" loading="lazy">
+    <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group" loading="lazy">
+    <img src="https://images.unsplash.com/photo-1607863680198-23d4b2565df0?w=400&q=80" alt="Coins" loading="lazy">
   </div>
   <p style="text-align:center;font-size:11px;color:#999;margin-top:12px">Savings Accounts • Nakawuka Ssakabusolo</p>
   <div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
@@ -67,7 +84,7 @@
   <!-- DASHBOARD -->
   <section id="sec-dashboard" class="page-section">
     <div class="hero small-hero">
-      <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving">
+      <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving" loading="lazy">
       <div class="hero-text"><h2>Save any time, any day</h2><p>Minimum: 1,000 UGX</p></div>
     </div>
     <div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div>
@@ -82,7 +99,7 @@
   <!-- ADD -->
   <section id="sec-add" class="page-section hidden">
     <div class="card" id="addFormCard">
-      <img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving">
+      <img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving" loading="lazy">
       <h3 id="formTitle">➕ Add New Saving</h3>
       <input id="name" placeholder="Full Name *" autocomplete="off">
       <input id="phone" placeholder="Phone Number *" autocomplete="off">
@@ -104,7 +121,7 @@
   <!-- RECORDS -->
   <section id="sec-records" class="page-section hidden">
     <div class="card" style="overflow-x:auto">
-      <img class="section-img" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?w=900&q=80" alt="Records">
+      <img class="section-img" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?w=900&q=80" alt="Records" loading="lazy">
       <table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead><tbody id="list"></tbody></table>
     </div>
   </section>
@@ -112,7 +129,7 @@
   <!-- DOWNLOADS -->
   <section id="sec-downloads" class="page-section hidden">
     <div class="card">
-      <img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads">
+      <img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads" loading="lazy">
       <h3>📄 Downloads</h3>
       <div class="flex"><button class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button><button class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button></div>
       <button class="btn-orange" onclick="compressAllOldScreenshots()">🗜️ Compress Old Screenshots To Fit</button>
@@ -123,7 +140,7 @@
   <!-- ABOUT -->
   <section id="sec-about" class="page-section hidden">
     <div class="card about-card">
-      <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80" alt="Group">
+      <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80" alt="Group" loading="lazy">
       <h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
       <p><b>Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download</p>
     </div>
@@ -135,12 +152,19 @@
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="imgViewer" onclick="closeViewer()"><button onclick="closeViewer()">X</button><img id="viewerImg" src="" onclick="event.stopPropagation()"></div>
-<script src="app.js"></script>
+<!-- FIX: v=4 + onerror shows Retry box if app.js fails -->
+<script src="app.js?v=4" onerror="document.getElementById('loadError').style.display='block'"></script>
 <script>
+// FIX: If app.js loaded but functions missing, show Retry too
+setTimeout(()=>{
+  if(typeof show !== 'function' && typeof toggleMenu !== 'function'){
+    document.getElementById('loadError').style.display='block';
+  }
+}, 3000);
 // OFFLINE: Register service worker - keeps site working without internet
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').then(()=>{
+    navigator.serviceWorker.register('./sw.js?v=4').then(()=>{
       let b=document.getElementById('offlineBadge');
       if(b){ b.innerText='✅ Offline Ready'; b.style.background='#16a34a'; }
     }).catch(()=>{
