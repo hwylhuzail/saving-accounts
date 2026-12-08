@@ -14,16 +14,22 @@ button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:bold;fo
 table{width:100%;background:white;border-collapse:collapse}
 td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;vertical-align:top}
 img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
+img.sshot{width:55px;height:55px;object-fit:cover;border-radius:8px;border:1px solid #ddd;margin:2px}
 .total-box{background:#111;color:white;padding:16px;border-radius:12px;text-align:center}
 .total-box b{font-size:22px}
-.person-total{background:#f0fdf4;padding:10px;border-radius:10px;margin:5px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.person-total{background:#f0fdf4;padding:12px;border-radius:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.person-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .person-total .p-info{flex:1}
 .hidden{display:none} .flex{display:flex;gap:8px} .flex button{flex:1}
 small{color:#666}
 .action-btn{width:auto!important;padding:7px 10px!important;font-size:12px!important;margin:2px 0!important;display:block}
 .add-money-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#16a34a;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
+.add-shot-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#f59e0b;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
 .badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-bottom:8px}
 .badge-admin{background:#dcfce7;color:#166534} .badge-member{background:#dbeafe;color:#1e40af}
+.shot-wrap{display:flex;flex-wrap:wrap;gap:4px}
+.shot-item{position:relative;display:inline-block}
+.shot-del{position:absolute;top:-4px;right:-2px;background:red;color:white;border:none;border-radius:50%;width:18px!important;height:18px!important;padding:0!important;font-size:11px!important;line-height:1}
 </style>
 </head>
 <body>
@@ -32,7 +38,6 @@ small{color:#666}
 <p class="sub">Welcome, Member</p>
 <button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white;font-weight:normal">View everything - Cannot edit</small></button>
 <p style="text-align:center;font-size:11px;color:#ccc;margin-top:15px">Savings Accounts • Iganga</p>
-<!-- ADMIN ONLY SHOWS ON SECRET LINK ?admin=uzair2026 - Password NEVER shown on screen -->
 <div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
 <p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin</b></p>
 <input id="passInput" type="password" placeholder="Enter Admin Password">
@@ -56,7 +61,7 @@ small{color:#666}
 <button class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
 <p style="font-size:12px;color:#666;text-align:center">You can save any amount from 1,000 and above, any day.</p>
 </div>
-<div class="card"><h3>👥 Total For Each Person</h3><p id="perPersonHint" style="font-size:12px;color:#666;margin:0 0 8px">Tap <b>➕ Add Money</b> to add more money to that person. Total updates automatically.</p><div id="perPerson"></div></div>
+<div class="card"><h3>👥 Total For Each Person</h3><p id="perPersonHint" style="font-size:12px;color:#666;margin:0 0 8px">Tap <b>➕ Add Money</b> to add money + screenshot. Tap <b>📷 Add Screenshot</b> to add screenshot only. All screenshots are kept under each person.</p><div id="perPerson"></div></div>
 <div class="card">
 <input id="search" placeholder="🔍 Search by name or phone..." oninput="show()">
 <div class="flex">
@@ -72,17 +77,15 @@ small{color:#666}
 <button class="btn-red" onclick="logout()">Logout / Back</button><br><br>
 </div>
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
+<input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <script>
-// === SECRET SETTINGS - CHANGE THESE TWO, DO NOT SHARE THEM ===
-const ADMIN_PASS = "1234"; // Your admin password - NOT shown on site anymore
-const SECRET_LINK_KEY = "uzair2026"; // Your secret link word - change this to anything you want
-// Members link: https://saving-accounts.vercel.app
-// Your secret Admin link: https://saving-accounts.vercel.app/?admin=uzair2026
+const ADMIN_PASS = "1234";
+const SECRET_LINK_KEY = "uzair2026";
 let data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]');
-let editingIndex = -1; let receiptForIndex = -1;
+let personShots = JSON.parse(localStorage.getItem('savingsPersonShots') || '{}');
+let editingIndex = -1; let receiptForIndex = -1; let shotForPerson = '';
 let isAdmin = false;
 document.getElementById('date').valueAsDate = new Date();
-// Show Admin ONLY if secret link is used
 (function(){
   let params = new URLSearchParams(window.location.search);
   if(params.get('admin') === SECRET_LINK_KEY){
@@ -96,7 +99,7 @@ function enterAsMember(){
   document.getElementById('modeBadge').innerText = '👀 MEMBER VIEW - VIEW ONLY';
   document.getElementById('modeBadge').className = 'badge badge-member';
   document.getElementById('addFormCard').classList.add('hidden');
-  document.getElementById('perPersonHint').innerText = 'You can view each person total. Only Admin can add money.';
+  document.getElementById('perPersonHint').innerText = 'You can view each person total and all their screenshots. Only Admin can add.';
   document.getElementById('actionHead').classList.add('hidden');
   show();
 }
@@ -108,7 +111,7 @@ function login(){
     document.getElementById('modeBadge').innerText = '🔐 ADMIN MODE - YOU CAN EDIT';
     document.getElementById('modeBadge').className = 'badge badge-admin';
     document.getElementById('addFormCard').classList.remove('hidden');
-    document.getElementById('perPersonHint').innerText = 'Tap ➕ Add Money to add more money to that person. Total updates automatically.';
+    document.getElementById('perPersonHint').innerText = 'Tap ➕ Add Money to add money + screenshot. Tap 📷 Add Screenshot to add screenshot only. All screenshots are kept.';
     document.getElementById('actionHead').classList.remove('hidden');
     show();
   } else alert('Wrong password!');
@@ -127,6 +130,11 @@ function saveRecord(){
   let doSave = (photoData)=>{
     if(editingIndex >= 0){ let oldPhoto = data[editingIndex].photo || ''; data[editingIndex] = {name, phone, amount, date, photo: photoData || oldPhoto}; alert('Updated!'); }
     else { data.push({name, phone, amount, date, photo: photoData || ''}); alert('Saved: ' + amount.toLocaleString() + ' UGX for ' + name); }
+    if(photoData){
+      if(!personShots[name]) personShots[name]=[];
+      personShots[name].push({date, photo: photoData, amount});
+      localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+    }
     localStorage.setItem('savingsAccounts', JSON.stringify(data)); cancelEdit(); show();
   };
   if(file){ let r = new FileReader(); r.onload = ()=> doSave(r.result); r.readAsDataURL(file); } else doSave('');
@@ -138,10 +146,35 @@ function addMoneyToPerson(name, phone){
   document.getElementById('phone').value = phone;
   document.getElementById('amount').value = '';
   document.getElementById('date').valueAsDate = new Date();
-  document.getElementById('formTitle').innerText = '➕ Add Money to: ' + name;
+  document.getElementById('formTitle').innerText = '➕ Add Money to: ' + name + ' (you can add screenshot below)';
   document.getElementById('saveBtn').innerText = 'Add Money to ' + name;
   window.scrollTo({top:0, behavior:'smooth'});
   document.getElementById('amount').focus();
+}
+// NEW: Add screenshot directly from Total For Each Person section - kept forever
+function addShotForPerson(name){
+  if(!isAdmin) return alert('Members cannot add screenshots.');
+  shotForPerson = name;
+  document.getElementById('personShotPicker').click();
+}
+document.getElementById('personShotPicker').addEventListener('change', function(){
+  let file = this.files[0]; if(!file || !shotForPerson) return;
+  let r = new FileReader();
+  r.onload = ()=>{
+    if(!personShots[shotForPerson]) personShots[shotForPerson]=[];
+    personShots[shotForPerson].push({date: new Date().toISOString().slice(0,10), photo: r.result, amount: ''});
+    localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+    show(); alert('Screenshot added for ' + shotForPerson + ' - kept in their section!');
+    shotForPerson=''; this.value='';
+  };
+  r.readAsDataURL(file);
+});
+function deletePersonShot(name, idx){
+  if(!isAdmin) return alert('Members cannot delete.');
+  if(!confirm('Delete this screenshot?')) return;
+  personShots[name].splice(idx,1);
+  localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+  show();
 }
 function editRecord(i){
   if(!isAdmin) return alert('Members cannot edit.');
@@ -155,16 +188,25 @@ function editRecord(i){
 }
 function cancelEdit(){ editingIndex = -1; document.getElementById('name').value=''; document.getElementById('phone').value=''; document.getElementById('amount').value=''; document.getElementById('photo').value=''; document.getElementById('date').valueAsDate = new Date(); document.getElementById('formTitle').innerText = '➕ Add New Saving'; document.getElementById('saveBtn').innerText = 'Save Record'; document.getElementById('cancelEditBtn').classList.add('hidden'); }
 function addReceiptLater(i){ if(!isAdmin) return alert('Members cannot add receipts.'); receiptForIndex = i; document.getElementById('receiptPicker').click(); }
-document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
+document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); let nm = data[receiptForIndex].name; if(!personShots[nm]) personShots[nm]=[]; personShots[nm].push({date: data[receiptForIndex].date, photo: r.result, amount: data[receiptForIndex].amount}); localStorage.setItem('savingsPersonShots', JSON.stringify(personShots)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
 function deleteRecord(i){ if(!isAdmin) return alert('Members cannot delete.'); if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); }
 function show(){
   let q = document.getElementById('search').value.toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
   data.forEach((r)=>{ grand += r.amount; let key = r.name; per[key] = (per[key]||0) + r.amount; perPhone[key] = r.phone; });
+  // Also include people who only have screenshots but no deposit yet
+  for(let k in personShots){ if(!per[k]){ per[k]=0; perPhone[k]=''; } }
   let perHtml='';
   for(let k in per){
     let safeName = k.replace(/'/g, "\\'");
-    let addBtn = isAdmin ? `<button class="add-money-btn" onclick="addMoneyToPerson('${safeName}','${perPhone[k]}')">➕ Add Money</button>` : '';
-    perHtml += `<div class="person-total"><div class="p-info"><b>${k}</b><br><small>${perPhone[k]}</small><br><b>${per[k].toLocaleString()} UGX</b></div>${addBtn}</div>`;
+    let shots = personShots[k] || [];
+    let shotsHtml = '';
+    if(shots.length>0){
+      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><a href="${s.photo}" target="_blank"><img class="shot" src="${s.photo}"></a>${isAdmin?`<button class="shot-del" onclick="deletePersonShot('${safeName}',${si})">x</button>`:''}<br><small>${s.date||''}</small></span>`).join('') + `</div></div>`;
+    } else {
+      shotsHtml = `<small style="color:#999">No screenshots yet</small>`;
+    }
+    let btns = isAdmin ? `<div style="display:flex;gap:6px"><button class="add-money-btn" onclick="addMoneyToPerson('${safeName}','${perPhone[k]}')">➕ Add Money</button><button class="add-shot-btn" onclick="addShotForPerson('${safeName}')">📷 Add Screenshot</button></div>` : '';
+    perHtml += `<div class="person-total"><div class="person-row"><div class="p-info"><b>${k}</b><br><small>${perPhone[k]}</small><br><b>${per[k].toLocaleString()} UGX</b></div>${btns}</div>${shotsHtml}</div>`;
   }
   if(!perHtml) perHtml='<p style="color:#888">No savings yet</p>';
   document.getElementById('perPerson').innerHTML = perHtml;
@@ -186,7 +228,7 @@ async function downloadPDF(){
     doc.setFontSize(13); doc.text('Total For Whole Group: ' + grand.toLocaleString() + ' UGX', 14, y); y+=10;
     doc.setFontSize(12); doc.text('Total For Each Person:', 14, y); y+=8;
     doc.setFontSize(11);
-    for(let k in per){ doc.text(k + ' - ' + per[k].toLocaleString() + ' UGX', 16, y); y+=7; if(y>270){ doc.addPage(); y=15; } }
+    for(let k in per){ let cnt = (personShots[k.split(' (')[0]]||[]).length; doc.text(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 16, y); y+=7; if(y>270){ doc.addPage(); y=15; } }
     y+=5; doc.setFontSize(12); doc.text('All Records:', 14, y); y+=8;
     doc.setFontSize(10); doc.text('Name | Phone | Money | Date | Receipt', 14, y); y+=6;
     doc.setFontSize(10);
