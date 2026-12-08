@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Accounts</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -40,7 +41,7 @@ small{color:#666}
 <p style="text-align:center;font-size:11px;color:#ccc;margin-top:15px">Savings Accounts • Nakawuka Ssakabusolo</p>
 <div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
 <p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin</b></p>
-<input id="passInput" type="password" placeholder="Enter Admin Password">
+<input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off">
 <button class="btn-green" onclick="login()">Login as Admin</button>
 </div>
 </div>
@@ -51,8 +52,8 @@ small{color:#666}
 <div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div><br>
 <div class="card" id="addFormCard">
 <h3 id="formTitle">➕ Add New Saving</h3>
-<input id="name" placeholder="Full Name *">
-<input id="phone" placeholder="Phone Number *">
+<input id="name" placeholder="Full Name *" autocomplete="off">
+<input id="phone" placeholder="Phone Number *" autocomplete="off">
 <input id="amount" type="number" placeholder="Money Saved (Min 1000) *">
 <input id="date" type="date">
 <label style="font-size:13px">Screenshot / Receipt Photo:</label>
@@ -81,12 +82,39 @@ small{color:#666}
 <script>
 const ADMIN_PASS = "1234";
 const SECRET_LINK_KEY = "uzair2026";
-let data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]');
-let personShots = JSON.parse(localStorage.getItem('savingsPersonShots') || '{}');
+let data = [];
+let personShots = {};
+try{ data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]'); }catch(e){ data=[]; }
+try{ personShots = JSON.parse(localStorage.getItem('savingsPersonShots') || '{}'); }catch(e){ personShots={}; }
 let editingIndex = -1; let receiptForIndex = -1; let shotForPerson = '';
 let isAdmin = false;
 document.getElementById('date').valueAsDate = new Date();
-// FIX: Migrate old receipt photos from main records into person's screenshot gallery so PDF never shows 0
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
+function saveAll(){
+  try{
+    localStorage.setItem('savingsAccounts', JSON.stringify(data));
+    localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+  }catch(e){ alert('Storage full! Photo too big. Try smaller photo. Old data is safe.'); }
+}
+function fileToCompressedDataURL(file, cb){
+  let reader = new FileReader();
+  reader.onload = e=>{
+    let img = new Image();
+    img.onload = ()=>{
+      let max = 800;
+      let w = img.width, h = img.height;
+      if(w>max){ h = h*max/w; w=max; }
+      let canvas = document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      cb(canvas.toDataURL('image/jpeg',0.7));
+    };
+    img.onerror = ()=> cb(e.target.result);
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
 (function migrateOldPhotos(){
   let changed = false;
   data.forEach(r=>{
@@ -96,13 +124,11 @@ document.getElementById('date').valueAsDate = new Date();
       if(!already){ personShots[r.name].push({date: r.date, photo: r.photo, amount: r.amount}); changed=true; }
     }
   });
-  if(changed) localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+  if(changed) saveAll();
 })();
-// FIX: Count screenshots correctly - from BOTH person gallery AND main records, without double-counting
 function countScreenshotsFor(name){
   let fromGallery = (personShots[name]||[]).length;
   let fromRecords = data.filter(r=>r.name===name && r.photo).length;
-  // If gallery already includes record photos, gallery is the true count. If gallery is empty but records have photos, use records. Otherwise take the bigger one.
   return Math.max(fromGallery, fromRecords);
 }
 (function(){
@@ -153,11 +179,10 @@ function saveRecord(){
       if(!personShots[name]) personShots[name]=[];
       let already = personShots[name].some(s=>s.photo===photoData);
       if(!already) personShots[name].push({date, photo: photoData, amount});
-      localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
     }
-    localStorage.setItem('savingsAccounts', JSON.stringify(data)); cancelEdit(); show();
+    saveAll(); cancelEdit(); show();
   };
-  if(file){ let r = new FileReader(); r.onload = ()=> doSave(r.result); r.readAsDataURL(file); } else doSave('');
+  if(file){ fileToCompressedDataURL(file, doSave); } else doSave('');
 }
 function addMoneyToPerson(name, phone){
   if(!isAdmin) return alert('Members cannot add money. Only Admin can.');
@@ -178,21 +203,20 @@ function addShotForPerson(name){
 }
 document.getElementById('personShotPicker').addEventListener('change', function(){
   let file = this.files[0]; if(!file || !shotForPerson) return;
-  let r = new FileReader();
-  r.onload = ()=>{
+  let picker = this;
+  fileToCompressedDataURL(file, (photoData)=>{
     if(!personShots[shotForPerson]) personShots[shotForPerson]=[];
-    personShots[shotForPerson].push({date: new Date().toISOString().slice(0,10), photo: r.result, amount: ''});
-    localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+    personShots[shotForPerson].push({date: new Date().toISOString().slice(0,10), photo: photoData, amount: ''});
+    saveAll();
     show(); alert('Screenshot added for ' + shotForPerson + ' - kept in their section!');
-    shotForPerson=''; this.value='';
-  };
-  r.readAsDataURL(file);
+    shotForPerson=''; picker.value='';
+  });
 });
 function deletePersonShot(name, idx){
   if(!isAdmin) return alert('Members cannot delete.');
   if(!confirm('Delete this screenshot?')) return;
   personShots[name].splice(idx,1);
-  localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
+  saveAll();
   show();
 }
 function editRecord(i){
@@ -207,35 +231,43 @@ function editRecord(i){
 }
 function cancelEdit(){ editingIndex = -1; document.getElementById('name').value=''; document.getElementById('phone').value=''; document.getElementById('amount').value=''; document.getElementById('photo').value=''; document.getElementById('date').valueAsDate = new Date(); document.getElementById('formTitle').innerText = '➕ Add New Saving'; document.getElementById('saveBtn').innerText = 'Save Record'; document.getElementById('cancelEditBtn').classList.add('hidden'); }
 function addReceiptLater(i){ if(!isAdmin) return alert('Members cannot add receipts.'); receiptForIndex = i; document.getElementById('receiptPicker').click(); }
-document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); let nm = data[receiptForIndex].name; if(!personShots[nm]) personShots[nm]=[]; let already = personShots[nm].some(s=>s.photo===r.result); if(!already) personShots[nm].push({date: data[receiptForIndex].date, photo: r.result, amount: data[receiptForIndex].amount}); localStorage.setItem('savingsPersonShots', JSON.stringify(personShots)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
-function deleteRecord(i){ if(!isAdmin) return alert('Members cannot delete.'); if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); }
+document.getElementById('receiptPicker').addEventListener('change', function(){
+  let file = this.files[0]; if(!file || receiptForIndex < 0) return; let picker=this;
+  fileToCompressedDataURL(file, (photoData)=>{
+    data[receiptForIndex].photo = photoData;
+    let nm = data[receiptForIndex].name;
+    if(!personShots[nm]) personShots[nm]=[];
+    let already = personShots[nm].some(s=>s.photo===photoData);
+    if(!already) personShots[nm].push({date: data[receiptForIndex].date, photo: photoData, amount: data[receiptForIndex].amount});
+    saveAll(); show(); alert('Receipt added!'); receiptForIndex = -1; picker.value='';
+  });
+});
+function deleteRecord(i){ if(!isAdmin) return alert('Members cannot delete.'); if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); saveAll(); show(); }
 function show(){
-  let q = document.getElementById('search').value.toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
-  data.forEach((r)=>{ grand += r.amount; let key = r.name; per[key] = (per[key]||0) + r.amount; perPhone[key] = r.phone; });
+  let q = (document.getElementById('search').value||'').toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
+  data.forEach((r)=>{ grand += Number(r.amount)||0; let key = r.name; per[key] = (per[key]||0) + (Number(r.amount)||0); perPhone[key] = r.phone; });
   for(let k in personShots){ if(!per[k]){ per[k]=0; perPhone[k]=''; } }
   let perHtml='';
   for(let k in per){
-    let safeName = k.replace(/'/g, "\\'");
     let shots = personShots[k] || [];
-    // Also show old record photos if gallery is empty - so nothing looks missing
     if(shots.length===0){
       let recPhotos = data.filter(r=>r.name===k && r.photo);
       shots = recPhotos.map(r=>({date:r.date, photo:r.photo, amount:r.amount}));
     }
     let shotsHtml = '';
     if(shots.length>0){
-      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><a href="${s.photo}" target="_blank"><img class="shot" src="${s.photo}"></a>${isAdmin?`<button class="shot-del" onclick="deletePersonShot('${safeName}',${si})">x</button>`:''}<br><small>${s.date||''}</small></span>`).join('') + `</div></div>`;
+      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><a href="${safeAttr(s.photo)}" target="_blank" rel="noopener"><img class="shot" src="${safeAttr(s.photo)}" alt="receipt"></a>${isAdmin?`<button class="shot-del" onclick="deletePersonShot(${JSON.stringify(k)},${si})">x</button>`:''}<br><small>${esc(s.date||'')}</small></span>`).join('') + `</div></div>`;
     } else {
       shotsHtml = `<small style="color:#999">No screenshots yet</small>`;
     }
-    let btns = isAdmin ? `<div style="display:flex;gap:6px"><button class="add-money-btn" onclick="addMoneyToPerson('${safeName}','${perPhone[k]}')">➕ Add Money</button><button class="add-shot-btn" onclick="addShotForPerson('${safeName}')">📷 Add Screenshot</button></div>` : '';
-    perHtml += `<div class="person-total"><div class="person-row"><div class="p-info"><b>${k}</b><br><small>${perPhone[k]}</small><br><b>${per[k].toLocaleString()} UGX</b></div>${btns}</div>${shotsHtml}</div>`;
+    let btns = isAdmin ? `<div style="display:flex;gap:6px"><button class="add-money-btn" onclick="addMoneyToPerson(${JSON.stringify(k)},${JSON.stringify(perPhone[k]||'')})">➕ Add Money</button><button class="add-shot-btn" onclick="addShotForPerson(${JSON.stringify(k)})">📷 Add Screenshot</button></div>` : '';
+    perHtml += `<div class="person-total"><div class="person-row"><div class="p-info"><b>${esc(k)}</b><br><small>${esc(perPhone[k])}</small><br><b>${(per[k]||0).toLocaleString()} UGX</b></div>${btns}</div>${shotsHtml}</div>`;
   }
   if(!perHtml) perHtml='<p style="color:#888">No savings yet</p>';
   document.getElementById('perPerson').innerHTML = perHtml;
   document.getElementById('grandTotal').innerText = grand.toLocaleString() + ' UGX';
   document.getElementById('memberCount').innerText = Object.keys(per).length + ' members | ' + data.length + ' deposits';
-  data.forEach((r,i)=>{ if(!r.name.toLowerCase().includes(q) && !r.phone.includes(q)) return; let actions = isAdmin ? `<td><button class="action-btn btn-orange" onclick="addReceiptLater(${i})">+ Receipt</button><button class="action-btn btn-blue" onclick="editRecord(${i})">Edit</button><button class="action-btn btn-red" onclick="deleteRecord(${i})">Delete</button></td>` : ''; html += `<tr><td>${r.photo?`<a href="${r.photo}" target="_blank"><img class="thumb" src="${r.photo}"></a>`:'No photo'}</td><td><b>${r.name}</b><br><small>${r.phone}</small></td><td><b>${r.amount.toLocaleString()}</b></td><td>${r.date}</td>${actions}</tr>`; });
+  data.forEach((r,i)=>{ if(!(r.name||'').toLowerCase().includes(q) && !(r.phone||'').includes(q)) return; let actions = isAdmin ? `<td><button class="action-btn btn-orange" onclick="addReceiptLater(${i})">+ Receipt</button><button class="action-btn btn-blue" onclick="editRecord(${i})">Edit</button><button class="action-btn btn-red" onclick="deleteRecord(${i})">Delete</button></td>` : ''; html += `<tr><td>${r.photo?`<a href="${safeAttr(r.photo)}" target="_blank" rel="noopener"><img class="thumb" src="${safeAttr(r.photo)}" alt="receipt"></a>`:'No photo'}</td><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)}</small></td><td><b>${(Number(r.amount)||0).toLocaleString()}</b></td><td>${esc(r.date)}</td>${actions}</tr>`; });
   document.getElementById('list').innerHTML = html || '<tr><td colspan="5" style="text-align:center">No records found</td></tr>';
 }
 async function downloadPDF(){
@@ -243,21 +275,22 @@ async function downloadPDF(){
   try{
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-    let grand = data.reduce((a,b)=>a+b.amount,0);
-    let per={}; let perPhoneMap={}; data.forEach(r=>{ let k=r.name+' ('+r.phone+')'; per[k]=(per[k]||0)+r.amount; perPhoneMap[k]=r.name; });
+    let grand = data.reduce((a,b)=>a+(Number(b.amount)||0),0);
+    let per={}; let perPhoneMap={}; data.forEach(r=>{ let k=r.name+' ('+r.phone+')'; per[k]=(per[k]||0)+(Number(r.amount)||0); perPhoneMap[k]=r.name; });
     let y = 15;
     doc.setFontSize(18); doc.text('Savings Accounts - Full Report', 14, y); y+=10;
     doc.setFontSize(11); doc.text('Date: ' + new Date().toLocaleString(), 14, y); y+=10;
     doc.setFontSize(13); doc.text('Total For Whole Group: ' + grand.toLocaleString() + ' UGX', 14, y); y+=10;
     doc.setFontSize(12); doc.text('Total For Each Person:', 14, y); y+=8;
     doc.setFontSize(11);
-    for(let k in per){ let nameOnly = perPhoneMap[k]; let cnt = countScreenshotsFor(nameOnly); doc.text(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 16, y); y+=7; if(y>270){ doc.addPage(); y=15; } }
+    for(let k in per){ let nameOnly = perPhoneMap[k]; let cnt = countScreenshotsFor(nameOnly); let line = doc.splitTextToSize(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 180); doc.text(line, 16, y); y+=7*line.length; if(y>270){ doc.addPage(); y=15; } }
     y+=5; doc.setFontSize(12); doc.text('All Records:', 14, y); y+=8;
     doc.setFontSize(10); doc.text('Name | Phone | Money | Date | Receipt', 14, y); y+=6;
     doc.setFontSize(10);
     data.forEach(r=>{
-      let line = r.name + ' | ' + r.phone + ' | ' + r.amount.toLocaleString() + ' | ' + r.date + ' | ' + (r.photo ? 'Yes' : 'No');
-      doc.text(line, 14, y); y+=7; if(y>270){ doc.addPage(); y=15; }
+      let line = r.name + ' | ' + r.phone + ' | ' + (Number(r.amount)||0).toLocaleString() + ' | ' + r.date + ' | ' + (r.photo ? 'Yes' : 'No');
+      let wrapped = doc.splitTextToSize(line, 180);
+      doc.text(wrapped, 14, y); y+=7*wrapped.length; if(y>270){ doc.addPage(); y=15; }
     });
     y+=8; doc.setFontSize(9); doc.text('Generated by Savings Accounts', 14, y);
     let fileName = 'Savings_Accounts_' + new Date().toISOString().slice(0,10) + '.pdf';
@@ -270,7 +303,7 @@ async function downloadPDF(){
     alert('PDF downloaded! Check Downloads - you can now send it on WhatsApp.');
   } catch(err){ alert('PDF error: ' + err.message); }
 }
-function downloadCSV(){ let csv = 'Name,Phone,Money Saved,Date\n' + data.map(r=>`"${r.name}","${r.phone}",${r.amount},${r.date}`).join('\n'); let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='Savings_Accounts.csv'; a.click(); }
+function downloadCSV(){ let csv = 'Name,Phone,Money Saved,Date\n' + data.map(r=>`"${String(r.name).replace(/"/g,'""')}","${String(r.phone).replace(/"/g,'""')}",${Number(r.amount)||0},${r.date}`).join('\n'); let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='Savings_Accounts.csv'; a.click(); }
 show();
 </script>
 </body>
