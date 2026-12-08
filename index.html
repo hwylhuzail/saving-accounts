@@ -4,314 +4,130 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Accounts</title>
+<link rel="stylesheet" href="style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<style>
-*{box-sizing:border-box} body{font-family:sans-serif;padding:12px;background:#eef2f5;margin:0}
-h1{text-align:center;margin:5px 0} .sub{text-align:center;color:#666;font-size:13px;margin-bottom:12px}
-.card{background:white;padding:15px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
-button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:6px}
-.btn-green{background:#16a34a;color:white} .btn-dark{background:#111;color:white} .btn-red{background:#dc2626;color:white} .btn-blue{background:#2563eb;color:white} .btn-orange{background:#f59e0b;color:white}
-table{width:100%;background:white;border-collapse:collapse}
-td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;vertical-align:top}
-img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
-img.sshot{width:68px!important;height:68px!important;object-fit:cover;border-radius:8px;border:1px solid #ddd;margin:2px;display:block;cursor:pointer}
-.total-box{background:#111;color:white;padding:16px;border-radius:12px;text-align:center}
-.total-box b{font-size:22px}
-.person-total{background:#f0fdf4;padding:12px;border-radius:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
-.person-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.person-total .p-info{flex:1}
-.hidden{display:none} .flex{display:flex;gap:8px} .flex button{flex:1}
-small{color:#666}
-.action-btn{width:auto!important;padding:7px 10px!important;font-size:12px!important;margin:2px 0!important;display:block}
-.add-money-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#16a34a;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
-.add-shot-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#f59e0b;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
-.badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-bottom:8px}
-.badge-admin{background:#dcfce7;color:#166534} .badge-member{background:#dbeafe;color:#1e40af}
-.shot-wrap{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
-.shot-item{position:relative;display:inline-block;width:68px}
-.shot-item small{font-size:9px;display:block;text-align:center;white-space:nowrap;overflow:hidden}
-.shot-del{position:absolute;top:-4px;right:-2px;background:red;color:white;border:none;border-radius:50%;width:18px!important;height:18px!important;padding:0!important;font-size:11px!important;line-height:1;z-index:2}
-#imgViewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9999;padding:15px}
-#imgViewer.open{display:flex}
-#imgViewer img{max-width:95%;max-height:85%;border-radius:10px;background:white}
-#imgViewer button{position:absolute;top:15px;right:15px;width:40px!important;height:40px!important;background:red;color:white;border-radius:50%;font-size:20px;padding:0}
-</style>
 </head>
 <body>
-<div id="loginScreen" class="card" style="margin-top:30px">
-<h1>💰 Savings Accounts</h1>
-<p class="sub">Welcome, Member</p>
-<button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white;font-weight:normal">View everything - Cannot edit</small></button>
-<p style="text-align:center;font-size:11px;color:#ccc;margin-top:15px">Savings Accounts • Nakawuka Ssakabusolo</p>
-<div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
-<p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin</b></p>
-<input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off">
-<button class="btn-green" onclick="login()">Login as Admin</button>
+
+<!-- TOP BAR + HAMBURGER -->
+<header class="topbar">
+  <button class="hamburger" onclick="toggleMenu()">☰</button>
+  <div class="logo">💰 Savings Accounts</div>
+  <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
+</header>
+
+<!-- SIDE MENU -->
+<div id="sideMenu" class="side-menu">
+  <button class="close-menu" onclick="toggleMenu()">✕</button>
+  <div class="menu-profile">
+    <img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings">
+    <b>Nakawuka Ssakabusolo</b>
+    <small>Save any time, any day</small>
+  </div>
+  <button onclick="goTo('dashboard')">🏠 Dashboard</button>
+  <button onclick="goTo('add')">➕ Add New Saving</button>
+  <button onclick="goTo('members')">👥 Members</button>
+  <button onclick="goTo('records')">🧾 All Records</button>
+  <button onclick="goTo('downloads')">📄 Downloads</button>
+  <button onclick="goTo('about')">ℹ️ About Group</button>
+  <button class="menu-logout" onclick="logout()">🚪 Logout</button>
 </div>
+<div id="menuOverlay" class="menu-overlay" onclick="toggleMenu()"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="card login-card">
+  <div class="hero">
+    <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving money">
+    <div class="hero-text"><h1>💰 Savings Accounts</h1><p>Save today, shine tomorrow</p></div>
+  </div>
+  <p class="sub">Welcome, Member</p>
+  <button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
+  <div class="visual-row">
+    <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money">
+    <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group">
+    <img src="https://images.unsplash.com/photo-1607863680198-23d4b2565df0?w=400&q=80" alt="Coins">
+  </div>
+  <p style="text-align:center;font-size:11px;color:#999;margin-top:12px">Savings Accounts • Nakawuka Ssakabusolo</p>
+  <div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
+    <p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin</b></p>
+    <input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off">
+    <button class="btn-green" onclick="login()">Login as Admin</button>
+  </div>
 </div>
+
+<!-- MAIN -->
 <div id="main" class="hidden">
-<h1>💰 Savings Accounts</h1>
-<p class="sub">Save any time, any day | Minimum: 1,000 UGX</p>
-<div style="text-align:center"><span id="modeBadge" class="badge badge-admin">ADMIN MODE</span></div>
-<div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div><br>
-<div class="card" id="addFormCard">
-<h3 id="formTitle">➕ Add New Saving</h3>
-<input id="name" placeholder="Full Name *" autocomplete="off">
-<input id="phone" placeholder="Phone Number *" autocomplete="off">
-<input id="amount" type="number" placeholder="Money Saved (Min 1000) *">
-<input id="date" type="date">
-<label style="font-size:13px">Screenshot / Receipt Photo:</label>
-<input id="photo" type="file" accept="image/*">
-<button class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button>
-<button class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
-<p style="font-size:12px;color:#666;text-align:center">You can save any amount from 1,000 and above, any day.</p>
+
+  <!-- DASHBOARD -->
+  <section id="sec-dashboard" class="page-section">
+    <div class="hero small-hero">
+      <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving">
+      <div class="hero-text"><h2>Save any time, any day</h2><p>Minimum: 1,000 UGX</p></div>
+    </div>
+    <div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div>
+    <div class="stats-row">
+      <div class="stat-card"><span>👥</span><b id="statMembers">0</b><small>Members</small></div>
+      <div class="stat-card"><span>🧾</span><b id="statDeposits">0</b><small>Deposits</small></div>
+      <div class="stat-card"><span>📷</span><b id="statShots">0</b><small>Screenshots</small></div>
+    </div>
+    <div class="card"><h3>👥 Total For Each Person</h3><p id="perPersonHint" class="hint">Tap ➕ Add Money to add money + screenshot. Tap 📷 Add Screenshot to add screenshot only.</p><div id="perPerson"></div></div>
+  </section>
+
+  <!-- ADD -->
+  <section id="sec-add" class="page-section hidden">
+    <div class="card" id="addFormCard">
+      <img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving">
+      <h3 id="formTitle">➕ Add New Saving</h3>
+      <input id="name" placeholder="Full Name *" autocomplete="off">
+      <input id="phone" placeholder="Phone Number *" autocomplete="off">
+      <input id="amount" type="number" placeholder="Money Saved (Min 1000) *">
+      <input id="date" type="date">
+      <label style="font-size:13px">Screenshot / Receipt Photo:</label>
+      <input id="photo" type="file" accept="image/*">
+      <button class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button>
+      <button class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
+      <p style="font-size:12px;color:#666;text-align:center">You can save any amount from 1,000 and above, any day.</p>
+    </div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section id="sec-members" class="page-section hidden">
+    <div class="card"><h3>👥 Members</h3><input id="search" placeholder="🔍 Search by name or phone..." oninput="show()"><div id="perPerson2"></div></div>
+  </section>
+
+  <!-- RECORDS -->
+  <section id="sec-records" class="page-section hidden">
+    <div class="card" style="overflow-x:auto">
+      <img class="section-img" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?w=900&q=80" alt="Records">
+      <table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead><tbody id="list"></tbody></table>
+    </div>
+  </section>
+
+  <!-- DOWNLOADS -->
+  <section id="sec-downloads" class="page-section hidden">
+    <div class="card">
+      <img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads">
+      <h3>📄 Downloads</h3>
+      <div class="flex"><button class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button><button class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button></div>
+      <p style="font-size:12px;text-align:center;color:#666">Members can view & download PDF, but cannot edit</p>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="sec-about" class="page-section hidden">
+    <div class="card about-card">
+      <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80" alt="Group">
+      <h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
+      <p><b>Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download</p>
+    </div>
+  </section>
+
+  <button class="btn-red" onclick="logout()">Logout / Back</button><br><br>
 </div>
-<div class="card"><h3>👥 Total For Each Person</h3><p id="perPersonHint" style="font-size:12px;color:#666;margin:0 0 8px">Tap <b>➕ Add Money</b> to add money + screenshot. Tap <b>📷 Add Screenshot</b> to add screenshot only. All screenshots are kept under each person.</p><div id="perPerson"></div></div>
-<div class="card">
-<input id="search" placeholder="🔍 Search by name or phone..." oninput="show()">
-<div class="flex">
-<button class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button>
-<button class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button>
-</div>
-<p style="font-size:12px;text-align:center;color:#666">Members can view & download PDF, but cannot edit</p>
-</div>
-<div class="card" style="overflow-x:auto">
-<table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead>
-<tbody id="list"></tbody></table>
-</div>
-<button class="btn-red" onclick="logout()">Logout / Back</button><br><br>
-</div>
+
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="imgViewer" onclick="closeViewer()"><button onclick="closeViewer()">X</button><img id="viewerImg" src="" onclick="event.stopPropagation()"></div>
-<script>
-const ADMIN_PASS = "1234";
-const SECRET_LINK_KEY = "uzair2026";
-let data = [];
-let personShots = {};
-try{ data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]'); }catch(e){ data=[]; }
-try{ personShots = JSON.parse(localStorage.getItem('savingsPersonShots') || '{}'); }catch(e){ personShots={}; }
-let editingIndex = -1; let receiptForIndex = -1; let shotForPerson = '';
-let isAdmin = false;
-document.getElementById('date').valueAsDate = new Date();
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function safeAttr(s){ return esc(s).replace(/"/g,'&quot;'); }
-function saveAll(){
-  try{
-    localStorage.setItem('savingsAccounts', JSON.stringify(data));
-    localStorage.setItem('savingsPersonShots', JSON.stringify(personShots));
-  }catch(e){ alert('Storage full! Photo too big. Try smaller photo. Old data is safe.'); }
-}
-function fileToCompressedDataURL(file, cb){
-  let reader = new FileReader();
-  reader.onload = e=>{
-    let img = new Image();
-    img.onload = ()=>{
-      let max = 800;
-      let w = img.width, h = img.height;
-      if(w>max){ h = h*max/w; w=max; }
-      let canvas = document.createElement('canvas');
-      canvas.width=w; canvas.height=h;
-      canvas.getContext('2d').drawImage(img,0,0,w,h);
-      cb(canvas.toDataURL('image/jpeg',0.7));
-    };
-    img.onerror = ()=> cb(e.target.result);
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-(function migrateOldPhotos(){
-  let changed = false;
-  data.forEach(r=>{
-    if(r.photo){
-      if(!personShots[r.name]) personShots[r.name]=[];
-      let already = personShots[r.name].some(s=>s.photo===r.photo);
-      if(!already){ personShots[r.name].push({date: r.date, photo: r.photo, amount: r.amount}); changed=true; }
-    }
-  });
-  if(changed) saveAll();
-})();
-function countScreenshotsFor(name){
-  let fromGallery = (personShots[name]||[]).length;
-  let fromRecords = data.filter(r=>r.name===name && r.photo).length;
-  return Math.max(fromGallery, fromRecords);
-}
-(function(){
-  let params = new URLSearchParams(window.location.search);
-  if(params.get('admin') === SECRET_LINK_KEY){
-    document.getElementById('hiddenAdmin').classList.remove('hidden');
-  }
-})();
-function openViewer(src){ document.getElementById('viewerImg').src = src; document.getElementById('imgViewer').classList.add('open'); }
-function closeViewer(){ document.getElementById('imgViewer').classList.remove('open'); document.getElementById('viewerImg').src=''; }
-function enterAsMember(){
-  isAdmin = false;
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('main').classList.remove('hidden');
-  document.getElementById('modeBadge').innerText = '👀 MEMBER VIEW - VIEW ONLY';
-  document.getElementById('modeBadge').className = 'badge badge-member';
-  document.getElementById('addFormCard').classList.add('hidden');
-  document.getElementById('perPersonHint').innerText = 'You can view each person total and all their screenshots. Only Admin can add.';
-  document.getElementById('actionHead').classList.add('hidden');
-  show();
-}
-function login(){
-  if(document.getElementById('passInput').value === ADMIN_PASS){
-    isAdmin = true;
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('main').classList.remove('hidden');
-    document.getElementById('modeBadge').innerText = '🔐 ADMIN MODE - YOU CAN EDIT';
-    document.getElementById('modeBadge').className = 'badge badge-admin';
-    document.getElementById('addFormCard').classList.remove('hidden');
-    document.getElementById('perPersonHint').innerText = 'Tap ➕ Add Money to add money + screenshot. Tap 📷 Add Screenshot to add screenshot only. All screenshots are kept.';
-    document.getElementById('actionHead').classList.remove('hidden');
-    show();
-  } else alert('Wrong password!');
-}
-function logout(){ document.getElementById('main').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); document.getElementById('passInput').value=''; }function saveRecord(){
-  if(!isAdmin) return alert('Members cannot add. Only Admin can.');
-  let name = document.getElementById('name').value.trim();
-  let phone = document.getElementById('phone').value.trim();
-  let amount = Number(document.getElementById('amount').value);
-  let date = document.getElementById('date').value;
-  if(!name || !phone) return alert('Add name and phone number');
-  if(!amount || amount < 1000) return alert('Minimum to save is 1,000 UGX');
-  if(!date) return alert('Add date');
-  let file = document.getElementById('photo').files[0];
-  let doSave = (photoData)=>{
-    if(editingIndex >= 0){ let oldPhoto = data[editingIndex].photo || ''; data[editingIndex] = {name, phone, amount, date, photo: photoData || oldPhoto}; alert('Updated!'); }
-    else { data.push({name, phone, amount, date, photo: photoData || ''}); alert('Saved: ' + amount.toLocaleString() + ' UGX for ' + name); }
-    if(photoData){
-      if(!personShots[name]) personShots[name]=[];
-      let already = personShots[name].some(s=>s.photo===photoData);
-      if(!already) personShots[name].push({date, photo: photoData, amount});
-    }
-    saveAll(); cancelEdit(); show();
-  };
-  if(file){ fileToCompressedDataURL(file, doSave); } else doSave('');
-}
-function addMoneyToPerson(name, phone){
-  if(!isAdmin) return alert('Members cannot add money. Only Admin can.');
-  cancelEdit();
-  document.getElementById('name').value = name;
-  document.getElementById('phone').value = phone;
-  document.getElementById('amount').value = '';
-  document.getElementById('date').valueAsDate = new Date();
-  document.getElementById('formTitle').innerText = '➕ Add Money to: ' + name + ' (you can add screenshot below)';
-  document.getElementById('saveBtn').innerText = 'Add Money to ' + name;
-  window.scrollTo({top:0, behavior:'smooth'});
-  document.getElementById('amount').focus();
-}
-function addShotForPerson(name){
-  if(!isAdmin) return alert('Members cannot add screenshots.');
-  shotForPerson = name;
-  document.getElementById('personShotPicker').click();
-}
-document.getElementById('personShotPicker').addEventListener('change', function(){
-  let file = this.files[0]; if(!file || !shotForPerson) return;
-  let picker = this;
-  fileToCompressedDataURL(file, (photoData)=>{
-    if(!personShots[shotForPerson]) personShots[shotForPerson]=[];
-    personShots[shotForPerson].push({date: new Date().toISOString().slice(0,10), photo: photoData, amount: ''});
-    saveAll();
-    show(); alert('Screenshot added for ' + shotForPerson + ' - kept in their section!');
-    shotForPerson=''; picker.value='';
-  });
-});
-function deletePersonShot(name, idx){
-  if(!isAdmin) return alert('Members cannot delete.');
-  if(!confirm('Delete this screenshot?')) return;
-  personShots[name].splice(idx,1);
-  saveAll();
-  show();
-}
-function editRecord(i){
-  if(!isAdmin) return alert('Members cannot edit.');
-  editingIndex = i; let r = data[i];
-  document.getElementById('name').value = r.name; document.getElementById('phone').value = r.phone; document.getElementById('amount').value = r.amount; document.getElementById('date').value = r.date;
-  document.getElementById('formTitle').innerText = '✏️ Editing: ' + r.name;
-  document.getElementById('saveBtn').innerText = 'Update Record';
-  document.getElementById('cancelEditBtn').classList.remove('hidden');
-  window.scrollTo({top:0, behavior:'smooth'});
-  alert('Now edit above and tap Update Record. You can also add a receipt photo in the same form.');
-}
-function cancelEdit(){ editingIndex = -1; document.getElementById('name').value=''; document.getElementById('phone').value=''; document.getElementById('amount').value=''; document.getElementById('photo').value=''; document.getElementById('date').valueAsDate = new Date(); document.getElementById('formTitle').innerText = '➕ Add New Saving'; document.getElementById('saveBtn').innerText = 'Save Record'; document.getElementById('cancelEditBtn').classList.add('hidden'); }
-function addReceiptLater(i){ if(!isAdmin) return alert('Members cannot add receipts.'); receiptForIndex = i; document.getElementById('receiptPicker').click(); }
-document.getElementById('receiptPicker').addEventListener('change', function(){
-  let file = this.files[0]; if(!file || receiptForIndex < 0) return; let picker=this;
-  fileToCompressedDataURL(file, (photoData)=>{
-    data[receiptForIndex].photo = photoData;
-    let nm = data[receiptForIndex].name;
-    if(!personShots[nm]) personShots[nm]=[];
-    let already = personShots[nm].some(s=>s.photo===photoData);
-    if(!already) personShots[nm].push({date: data[receiptForIndex].date, photo: photoData, amount: data[receiptForIndex].amount});
-    saveAll(); show(); alert('Receipt added!'); receiptForIndex = -1; picker.value='';
-  });
-});
-function deleteRecord(i){ if(!isAdmin) return alert('Members cannot delete.'); if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); saveAll(); show(); }
-function show(){
-  let q = (document.getElementById('search').value||'').toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
-  data.forEach((r)=>{ grand += Number(r.amount)||0; let key = r.name; per[key] = (per[key]||0) + (Number(r.amount)||0); perPhone[key] = r.phone; });
-  for(let k in personShots){ if(!per[k]){ per[k]=0; perPhone[k]=''; } }
-  let perHtml='';
-  for(let k in per){
-    let shots = personShots[k] || [];
-    if(shots.length===0){
-      let recPhotos = data.filter(r=>r.name===k && r.photo);
-      shots = recPhotos.map(r=>({date:r.date, photo:r.photo, amount:r.amount}));
-    }
-    let shotsHtml = '';
-    if(shots.length>0){
-      shotsHtml = `<div><small>📷 Screenshots (${shots.length}) - all kept:</small><div class="shot-wrap">` + shots.map((s,si)=>`<span class="shot-item"><img class="shot" src="${safeAttr(s.photo)}" alt="receipt" onclick="openViewer('${safeAttr(s.photo)}')">${isAdmin?`<button class="shot-del" onclick="deletePersonShot(${JSON.stringify(k)},${si})">x</button>`:''}<br><small>${esc(s.date||'')}</small></span>`).join('') + `</div></div>`;
-    } else {
-      shotsHtml = `<small style="color:#999">No screenshots yet</small>`;
-    }
-    let btns = isAdmin ? `<div style="display:flex;gap:6px"><button class="add-money-btn" onclick="addMoneyToPerson(${JSON.stringify(k)},${JSON.stringify(perPhone[k]||'')})">➕ Add Money</button><button class="add-shot-btn" onclick="addShotForPerson(${JSON.stringify(k)})">📷 Add Screenshot</button></div>` : '';
-    perHtml += `<div class="person-total"><div class="person-row"><div class="p-info"><b>${esc(k)}</b><br><small>${esc(perPhone[k])}</small><br><b>${(per[k]||0).toLocaleString()} UGX</b></div>${btns}</div>${shotsHtml}</div>`;
-  }
-  if(!perHtml) perHtml='<p style="color:#888">No savings yet</p>';
-  document.getElementById('perPerson').innerHTML = perHtml;
-  document.getElementById('grandTotal').innerText = grand.toLocaleString() + ' UGX';
-  document.getElementById('memberCount').innerText = Object.keys(per).length + ' members | ' + data.length + ' deposits';
-  data.forEach((r,i)=>{ if(!(r.name||'').toLowerCase().includes(q) && !(r.phone||'').includes(q)) return; let actions = isAdmin ? `<td><button class="action-btn btn-orange" onclick="addReceiptLater(${i})">+ Receipt</button><button class="action-btn btn-blue" onclick="editRecord(${i})">Edit</button><button class="action-btn btn-red" onclick="deleteRecord(${i})">Delete</button></td>` : ''; html += `<tr><td>${r.photo?`<img class="thumb" src="${safeAttr(r.photo)}" alt="receipt" onclick="openViewer('${safeAttr(r.photo)}')">`:'No photo'}</td><td><b>${esc(r.name)}</b><br><small>${esc(r.phone)}</small></td><td><b>${(Number(r.amount)||0).toLocaleString()}</b></td><td>${esc(r.date)}</td>${actions}</tr>`; });
-  document.getElementById('list').innerHTML = html || '<tr><td colspan="5" style="text-align:center">No records found</td></tr>';
-}
-async function downloadPDF(){
-  if(data.length===0) return alert('No records yet');
-  try{
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    let grand = data.reduce((a,b)=>a+(Number(b.amount)||0),0);
-    let per={}; let perPhoneMap={}; data.forEach(r=>{ let k=r.name+' ('+r.phone+')'; per[k]=(per[k]||0)+(Number(r.amount)||0); perPhoneMap[k]=r.name; });
-    let y = 15;
-    doc.setFontSize(18); doc.text('Savings Accounts - Full Report', 14, y); y+=10;
-    doc.setFontSize(11); doc.text('Date: ' + new Date().toLocaleString(), 14, y); y+=10;
-    doc.setFontSize(13); doc.text('Total For Whole Group: ' + grand.toLocaleString() + ' UGX', 14, y); y+=10;
-    doc.setFontSize(12); doc.text('Total For Each Person:', 14, y); y+=8;
-    doc.setFontSize(11);
-    for(let k in per){ let nameOnly = perPhoneMap[k]; let cnt = countScreenshotsFor(nameOnly); let line = doc.splitTextToSize(k + ' - ' + per[k].toLocaleString() + ' UGX - Screenshots: ' + cnt, 180); doc.text(line, 16, y); y+=7*line.length; if(y>270){ doc.addPage(); y=15; } }
-    y+=5; doc.setFontSize(12); doc.text('All Records:', 14, y); y+=8;
-    doc.setFontSize(10); doc.text('Name | Phone | Money | Date | Receipt', 14, y); y+=6;
-    doc.setFontSize(10);
-    data.forEach(r=>{
-      let line = r.name + ' | ' + r.phone + ' | ' + (Number(r.amount)||0).toLocaleString() + ' | ' + r.date + ' | ' + (r.photo ? 'Yes' : 'No');
-      let wrapped = doc.splitTextToSize(line, 180);
-      doc.text(wrapped, 14, y); y+=7*wrapped.length; if(y>270){ doc.addPage(); y=15; }
-    });
-    y+=8; doc.setFontSize(9); doc.text('Generated by Savings Accounts', 14, y);
-    let fileName = 'Savings_Accounts_' + new Date().toISOString().slice(0,10) + '.pdf';
-    let blob = doc.output('blob');
-    let file = new File([blob], fileName, {type:'application/pdf'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){
-      try{ await navigator.share({ files:[file], title:'Savings Accounts Report', text:'Here is our Savings Accounts report' }); return; } catch(e){}
-    }
-    doc.save(fileName);
-    alert('PDF downloaded! Check Downloads - you can now send it on WhatsApp.');
-  } catch(err){ alert('PDF error: ' + err.message); }
-}
-function downloadCSV(){ let csv = 'Name,Phone,Money Saved,Date\n' + data.map(r=>`"${String(r.name).replace(/"/g,'""')}","${String(r.phone).replace(/"/g,'""')}",${Number(r.amount)||0},${r.date}`).join('\n'); let a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='Savings_Accounts.csv'; a.click(); }
-show();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
