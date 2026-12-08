@@ -28,14 +28,17 @@ small{color:#666}
 </head>
 <body>
 <div id="loginScreen" class="card" style="margin-top:30px">
-<h1>💰 Savings Accounts</h1>
-<p class="sub">Choose how to enter</p>
-<button class="btn-blue" onclick="enterAsMember()">👀 View as Member<br><small style="color:white;font-weight:normal">View everything - Cannot edit</small></button>
-<div style="text-align:center;margin:10px 0;color:#888;font-size:13px">— OR —</div>
+<h1 id="secretTitle" onclick="tapSecret()" style="cursor:pointer;user-select:none">💰 Savings Accounts</h1>
+<p class="sub">Welcome, Member</p>
+<button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white;font-weight:normal">View everything - Cannot edit</small></button>
+<p style="text-align:center;font-size:11px;color:#ccc;margin-top:15px">Savings Accounts • Iganga</p>
+<div id="hiddenAdmin" class="hidden" style="border-top:1px dashed #ccc;margin-top:15px;padding-top:15px">
 <p style="font-size:13px;text-align:center;margin:0"><b>🔐 Admin Only</b></p>
 <input id="passInput" type="password" placeholder="Enter Admin Password">
 <button class="btn-green" onclick="login()">Login as Admin</button>
 <p style="text-align:center;font-size:12px;color:#888">Default password: 1234</p>
+<button onclick="hideAdmin()" style="background:none;color:#999;font-size:12px">Hide Admin</button>
+</div>
 </div>
 <div id="main" class="hidden">
 <h1>💰 Savings Accounts</h1>
@@ -75,7 +78,19 @@ const ADMIN_PASS = "1234";
 let data = JSON.parse(localStorage.getItem('savingsAccounts') || '[]');
 let editingIndex = -1; let receiptForIndex = -1;
 let isAdmin = false;
+let secretTaps = 0; let lastTap = 0;
 document.getElementById('date').valueAsDate = new Date();
+function tapSecret(){
+  let now = Date.now();
+  if(now - lastTap > 1500) secretTaps = 0;
+  lastTap = now; secretTaps++;
+  if(secretTaps >= 5){
+    document.getElementById('hiddenAdmin').classList.remove('hidden');
+    secretTaps = 0;
+    alert('Admin unlocked - enter password below');
+  }
+}
+function hideAdmin(){ document.getElementById('hiddenAdmin').classList.add('hidden'); }
 function enterAsMember(){
   isAdmin = false;
   document.getElementById('loginScreen').classList.add('hidden');
@@ -97,6 +112,7 @@ function login(){
     document.getElementById('addFormCard').classList.remove('hidden');
     document.getElementById('perPersonHint').innerText = 'Tap ➕ Add Money to add more money to that person. Total updates automatically.';
     document.getElementById('actionHead').classList.remove('hidden');
+    hideAdmin();
     show();
   } else alert('Wrong password!');
 }
