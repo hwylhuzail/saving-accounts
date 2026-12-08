@@ -16,10 +16,12 @@ td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;ve
 img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd}
 .total-box{background:#111;color:white;padding:16px;border-radius:12px;text-align:center}
 .total-box b{font-size:22px}
-.person-total{background:#f0fdf4;padding:10px;border-radius:10px;margin:5px 0;display:flex;justify-content:space-between}
+.person-total{background:#f0fdf4;padding:10px;border-radius:10px;margin:5px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.person-total .p-info{flex:1}
 .hidden{display:none} .flex{display:flex;gap:8px} .flex button{flex:1}
 small{color:#666}
 .action-btn{width:auto!important;padding:7px 10px!important;font-size:12px!important;margin:2px 0!important;display:block}
+.add-money-btn{width:auto!important;padding:8px 12px!important;font-size:12px!important;margin:0!important;background:#16a34a;color:white;border:none;border-radius:7px;font-weight:bold;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -46,7 +48,7 @@ small{color:#666}
 <button class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
 <p style="font-size:12px;color:#666;text-align:center">You can save any amount from 1,000 and above, any day.</p>
 </div>
-<div class="card"><h3>👥 Total For Each Person</h3><div id="perPerson"></div></div>
+<div class="card"><h3>👥 Total For Each Person</h3><p style="font-size:12px;color:#666;margin:0 0 8px">Tap <b>➕ Add Money</b> to add more money to that person. Total updates automatically.</p><div id="perPerson"></div></div>
 <div class="card">
 <input id="search" placeholder="🔍 Search by name or phone..." oninput="show()">
 <div class="flex">
@@ -85,6 +87,17 @@ function saveRecord(){
   };
   if(file){ let r = new FileReader(); r.onload = ()=> doSave(r.result); r.readAsDataURL(file); } else doSave('');
 }
+function addMoneyToPerson(name, phone){
+  cancelEdit();
+  document.getElementById('name').value = name;
+  document.getElementById('phone').value = phone;
+  document.getElementById('amount').value = '';
+  document.getElementById('date').valueAsDate = new Date();
+  document.getElementById('formTitle').innerText = '➕ Add Money to: ' + name;
+  document.getElementById('saveBtn').innerText = 'Add Money to ' + name;
+  window.scrollTo({top:0, behavior:'smooth'});
+  document.getElementById('amount').focus();
+}
 function editRecord(i){
   editingIndex = i; let r = data[i];
   document.getElementById('name').value = r.name; document.getElementById('phone').value = r.phone; document.getElementById('amount').value = r.amount; document.getElementById('date').value = r.date;
@@ -99,9 +112,13 @@ function addReceiptLater(i){ receiptForIndex = i; document.getElementById('recei
 document.getElementById('receiptPicker').addEventListener('change', function(){ let file = this.files[0]; if(!file || receiptForIndex < 0) return; let r = new FileReader(); r.onload = ()=>{ data[receiptForIndex].photo = r.result; localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); alert('Receipt added!'); receiptForIndex = -1; this.value=''; }; r.readAsDataURL(file); });
 function deleteRecord(i){ if(prompt('Enter Admin Password to delete:') !== ADMIN_PASS) return alert('Wrong password, cannot delete'); if(!confirm('Delete this record?')) return; data.splice(i,1); localStorage.setItem('savingsAccounts', JSON.stringify(data)); show(); }
 function show(){
-  let q = document.getElementById('search').value.toLowerCase(); let html=''; let grand=0; let per={};
-  data.forEach((r)=>{ grand += r.amount; let key = r.name + ' (' + r.phone + ')'; per[key] = (per[key]||0) + r.amount; });
-  let perHtml=''; for(let k in per){ perHtml += `<div class="person-total"><span>${k}</span><b>${per[k].toLocaleString()} UGX</b></div>`; }
+  let q = document.getElementById('search').value.toLowerCase(); let html=''; let grand=0; let per={}; let perPhone={};
+  data.forEach((r)=>{ grand += r.amount; let key = r.name; per[key] = (per[key]||0) + r.amount; perPhone[key] = r.phone; });
+  let perHtml='';
+  for(let k in per){
+    let safeName = k.replace(/'/g, "\\'");
+    perHtml += `<div class="person-total"><div class="p-info"><b>${k}</b><br><small>${perPhone[k]}</small><br><b>${per[k].toLocaleString()} UGX</b></div><button class="add-money-btn" onclick="addMoneyToPerson('${safeName}','${perPhone[k]}')">➕ Add Money</button></div>`;
+  }
   if(!perHtml) perHtml='<p style="color:#888">No savings yet</p>';
   document.getElementById('perPerson').innerHTML = perHtml;
   document.getElementById('grandTotal').innerText = grand.toLocaleString() + ' UGX';
