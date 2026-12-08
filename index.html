@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Accounts</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -13,6 +18,7 @@
 <header class="topbar">
   <button class="hamburger" onclick="toggleMenu()">☰</button>
   <div class="logo">💰 Savings Accounts</div>
+  <span id="offlineBadge" style="font-size:11px;background:#333;color:#fff;padding:4px 8px;border-radius:20px;white-space:nowrap">📶 Checking...</span>
   <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
 </header>
 
@@ -130,5 +136,21 @@
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="imgViewer" onclick="closeViewer()"><button onclick="closeViewer()">X</button><img id="viewerImg" src="" onclick="event.stopPropagation()"></div>
 <script src="app.js"></script>
+<script>
+// OFFLINE: Register service worker - keeps site working without internet
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').then(()=>{
+      let b=document.getElementById('offlineBadge');
+      if(b){ b.innerText='✅ Offline Ready'; b.style.background='#16a34a'; }
+    }).catch(()=>{
+      let b=document.getElementById('offlineBadge');
+      if(b){ b.innerText='📶 Online Only'; b.style.background='#dc2626'; }
+    });
+  });
+  window.addEventListener('online', ()=>{ let b=document.getElementById('offlineBadge'); if(b){ b.innerText='✅ Online'; b.style.background='#16a34a'; } });
+  window.addEventListener('offline', ()=>{ let b=document.getElementById('offlineBadge'); if(b){ b.innerText='📴 Offline Mode'; b.style.background='#f59e0b'; } });
+}
+</script>
 </body>
 </html>
