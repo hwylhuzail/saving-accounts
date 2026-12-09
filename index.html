@@ -4,146 +4,126 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Savings Accounts</title>
-<link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111111">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}body{font-family:sans-serif;padding:0;background:#eef2f5;margin:0;padding-bottom:20px}
+h1{text-align:center;margin:5px 0}.sub{text-align:center;color:#666;font-size:13px}
+.card{background:#fff;padding:15px;border-radius:12px;margin:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+input{width:100%;padding:11px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+button{width:100%;padding:12px;border:none;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer;margin-top:6px}
+.btn-green{background:#16a34a;color:#fff}.btn-dark{background:#111;color:#fff}.btn-red{background:#dc2626;color:#fff;margin:12px;width:calc(100% - 24px)}.btn-blue{background:#2563eb;color:#fff}.btn-orange{background:#f59e0b;color:#fff}
+table{width:100%;background:#fff;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid #eee;font-size:13px;text-align:left;vertical-align:top}
+img.thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+.total-box{background:#111;color:#fff;padding:16px;border-radius:12px;text-align:center;margin:12px}.total-box b{font-size:22px}
+.person-total{background:#f0fdf4;padding:12px;border-radius:10px;margin:8px 0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.person-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.person-total .p-info{flex:1;min-width:140px}.hidden{display:none!important}.flex{display:flex;gap:8px}.flex button{flex:1}small{color:#666}
+.action-btn{width:auto!important;padding:7px 10px!important;font-size:12px!important;margin:2px 0!important;display:inline-block;white-space:nowrap}
+.add-money-btn{width:auto!important;padding:9px 12px!important;font-size:12px!important;margin:0!important;background:#16a34a;color:#fff;border-radius:7px;white-space:nowrap}
+.add-shot-btn{width:auto!important;padding:9px 12px!important;font-size:12px!important;margin:0!important;background:#f59e0b;color:#fff;border-radius:7px;white-space:nowrap}
+.badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700}.badge-admin{background:#dcfce7;color:#166534}.badge-member{background:#dbeafe;color:#1e40af}.offline-badge{font-size:11px;background:#333;color:#fff;padding:4px 8px;border-radius:20px;white-space:nowrap}
+.shot-wrap{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}.shot-item{position:relative;display:block;width:100%!important;aspect-ratio:3/4;background:#fff;border-radius:8px;overflow:hidden;border:1px solid #ddd}
+img.sshot{width:100%!important;height:100%!important;object-fit:cover!important;margin:0!important;display:block;cursor:pointer}
+.shot-item small{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);color:#fff!important;font-size:9px;padding:2px;text-align:center}
+.shot-del{position:absolute;top:3px;right:3px;background:red;color:#fff;border:none;border-radius:50%;width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;margin:0!important;font-size:12px!important;z-index:2}
+#imgViewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:9999;padding:15px}#imgViewer.open{display:flex}#imgViewer img{max-width:92%!important;max-height:82%!important;object-fit:contain!important;border-radius:10px;background:#fff}
+#imgViewer button{position:absolute;top:15px;right:15px;width:40px!important;height:40px!important;background:red;color:#fff;border-radius:50%;font-size:20px;padding:0}
+.topbar{position:sticky;top:0;z-index:100;background:#111;color:#fff;display:flex;align-items:center;gap:10px;padding:12px}.topbar .logo{flex:1;font-weight:700;font-size:16px}.hamburger{width:42px!important;height:42px!important;margin:0!important;background:#fff;color:#111;font-size:20px;border-radius:8px;padding:0;flex-shrink:0}
+.side-menu{position:fixed;top:0;left:-280px;width:270px;height:100%;background:#fff;z-index:1001;transition:.3s;padding:15px;box-shadow:5px 0 20px rgba(0,0,0,.2);overflow-y:auto}.side-menu.open{left:0}.side-menu button{background:#f1f5f9;color:#111;text-align:left;margin:5px 0}.close-menu{width:36px!important;height:36px!important;float:right;background:#eee!important;padding:0!important}.menu-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;z-index:1000}.menu-overlay.show{display:block}.menu-profile{text-align:center;padding:10px 0 15px;border-bottom:1px solid #eee;margin-bottom:10px}.menu-profile img{width:80px;height:80px;border-radius:50%;object-fit:cover}.menu-profile b{display:block;margin-top:6px}.menu-logout{background:#fee2e2!important;color:#dc2626!important}
+.hero{position:relative;border-radius:12px;overflow:hidden;margin-bottom:12px;height:180px}.hero img{width:100%;height:100%;object-fit:cover}.hero-text{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;padding:30px 14px 12px}.hero-text h1,.hero-text h2{margin:0;text-align:left}.hero-text p{margin:4px 0 0}.small-hero{height:130px;margin:12px}.visual-row{display:flex;gap:8px;margin-top:12px}.visual-row img{flex:1;width:0;height:70px;object-fit:cover;border-radius:10px}.section-img{width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px}.stats-row{display:flex;gap:10px;margin:0 12px}.stat-card{flex:1;background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}.stat-card span{font-size:22px;display:block}.stat-card b{display:block;font-size:18px}.login-card{margin-top:20px}.about-card img{width:100%;height:180px;object-fit:cover;border-radius:10px}.hint{font-size:12px;color:#666;margin:0 0 8px}.center-note{font-size:12px;color:#666;text-align:center}.footer-note{text-align:center;font-size:11px;color:#999;margin-top:12px}.admin-box{border-top:1px dashed #ccc;margin-top:15px;padding-top:15px}.admin-box p{font-size:13px;text-align:center;margin:0}.page-section{animation:fade .2s}.table-card{overflow-x:auto}@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(max-width:480px){.person-row{flex-direction:column}.person-row>div:last-child{width:100%;display:flex;gap:6px}.add-money-btn,.add-shot-btn{flex:1;text-align:center}}
+@media(min-width:700px){.shot-wrap{grid-template-columns:repeat(4,1fr)!important}}
+</style>
 </head>
 <body>
 <header class="topbar">
-  <button type="button" class="hamburger" onclick="toggleMenu()">☰</button>
-  <div class="logo">💰 Savings Accounts</div>
-  <span id="offlineBadge" class="offline-badge">📶 Checking...</span>
-  <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
+<button type="button" class="hamburger" onclick="toggleMenu()">☰</button>
+<div class="logo">💰 Savings Accounts</div>
+<span id="offlineBadge" class="offline-badge">📶 Online</span>
+<span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
 </header>
-
 <div id="sideMenu" class="side-menu">
-  <button type="button" class="close-menu" onclick="toggleMenu()">✕</button>
-  <div class="menu-profile">
-    <img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings" loading="lazy">
-    <b>Nakawuka Ssakabusolo</b>
-    <small>Save any time, any day</small>
-  </div>
-  <button type="button" onclick="goTo('dashboard')">🏠 Dashboard</button>
-  <button type="button" onclick="goTo('add')">➕ Add New Saving</button>
-  <button type="button" onclick="goTo('members')">👥 Members</button>
-  <button type="button" onclick="goTo('records')">🧾 All Records</button>
-  <button type="button" onclick="goTo('downloads')">📄 Downloads</button>
-  <button type="button" onclick="goTo('about')">ℹ️ About Group</button>
-  <button type="button" class="menu-logout" onclick="logout()">🚪 Logout</button>
+<button type="button" class="close-menu" onclick="toggleMenu()">✕</button>
+<div class="menu-profile"><img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings"><b>Nakawuka Ssakabusolo</b><small>Save any time, any day</small></div>
+<button type="button" onclick="goTo('dashboard')">🏠 Dashboard</button>
+<button type="button" onclick="goTo('add')">➕ Add New Saving</button>
+<button type="button" onclick="goTo('members')">👥 Members</button>
+<button type="button" onclick="goTo('records')">🧾 All Records</button>
+<button type="button" onclick="goTo('downloads')">📄 Downloads</button>
+<button type="button" onclick="goTo('about')">ℹ️ About Group</button>
+<button type="button" class="menu-logout" onclick="logout()">🚪 Logout</button>
 </div>
 <div id="menuOverlay" class="menu-overlay" onclick="toggleMenu()"></div>
-
 <div id="loginScreen" class="card login-card">
-  <div class="hero">
-    <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving money" loading="lazy">
-    <div class="hero-text">
-      <h1>💰 Savings Accounts</h1>
-      <p>Save today, shine tomorrow</p>
-    </div>
-  </div>
-  <p class="sub">Welcome, Member</p>
-  <button type="button" class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
-  <div class="visual-row">
-    <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money" loading="lazy">
-    <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group" loading="lazy">
-    <img src="https://images.unsplash.com/photo-1607863680198-23d4b2565df0?w=400&q=80" alt="Coins" loading="lazy">
-  </div>
-  <p class="footer-note">Savings Accounts • Nakawuka Ssakabusolo</p>
-  <div id="hiddenAdmin" class="hidden admin-box">
-    <p><b>🔐 Admin</b></p>
-    <input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off">
-    <button type="button" class="btn-green" onclick="login()">Login as Admin</button>
-  </div>
+<div class="hero"><img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving money"><div class="hero-text"><h1>💰 Savings Accounts</h1><p>Save today, shine tomorrow</p></div></div>
+<p class="sub">Welcome, Member</p>
+<button type="button" class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
+<div class="visual-row"><img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money"><img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group"><img src="https://images.unsplash.com/photo-1607863680198-23d4b2565df0?w=400&q=80" alt="Coins"></div>
+<p class="footer-note">Savings Accounts • Nakawuka Ssakabusolo</p>
+<div id="hiddenAdmin" class="hidden admin-box"><p><b>🔐 Admin</b></p><input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off"><button type="button" class="btn-green" onclick="login()">Login as Admin</button></div>
 </div>
-
 <div id="main" class="hidden">
-  <section id="sec-dashboard" class="page-section">
-    <div class="hero small-hero">
-      <img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving" loading="lazy">
-      <div class="hero-text"><h2>Save any time, any day</h2><p>Minimum: 1,000 UGX</p></div>
-    </div>
-    <div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div>
-    <div class="stats-row">
-      <div class="stat-card"><span>👥</span><b id="statMembers">0</b><small>Members</small></div>
-      <div class="stat-card"><span>🧾</span><b id="statDeposits">0</b><small>Deposits</small></div>
-      <div class="stat-card"><span>📷</span><b id="statShots">0</b><small>Screenshots</small></div>
-    </div>
-    <div class="card">
-      <h3>👥 Total For Each Person</h3>
-      <p id="perPersonHint" class="hint">Tap ➕ Add Money to add money + screenshot. Tap 📷 Add Screenshot to add screenshot only.</p>
-      <div id="perPerson"></div>
-    </div>
-  </section>
-  <section id="sec-add" class="page-section hidden">
-    <div class="card" id="addFormCard">
-      <img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving" loading="lazy">
-      <h3 id="formTitle">➕ Add New Saving</h3>
-      <input id="name" placeholder="Full Name *" autocomplete="off">
-      <input id="phone" placeholder="Phone Number *" autocomplete="off">
-      <input id="amount" type="number" placeholder="Money Saved (Min 1000) *">
-      <input id="date" type="date">
-      <label>Screenshot / Receipt Photo:</label>
-      <input id="photo" type="file" accept="image/*">
-      <button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button>
-      <button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
-      <p class="center-note">You can save any amount from 1,000 and above, any day.</p>
-    </div>
-  </section>
-
-  <section id="sec-members" class="page-section hidden">
-    <div class="card">
-      <h3>👥 Members</h3>
-      <input id="search" placeholder="🔍 Search by name or phone..." oninput="show()">
-      <div id="perPerson2"></div>
-    </div>
-  </section>
-
-  <section id="sec-records" class="page-section hidden">
-    <div class="card table-card">
-      <img class="section-img" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?w=900&q=80" alt="Records" loading="lazy">
-      <table>
-        <thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead>
-        <tbody id="list"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="sec-downloads" class="page-section hidden">
-    <div class="card">
-      <img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads" loading="lazy">
-      <h3>📄 Downloads</h3>
-      <div class="flex">
-        <button type="button" class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button>
-        <button type="button" class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button>
-      </div>
-      <button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">🗜️ Compress Old Screenshots To Fit</button>
-      <p class="center-note">Members can view & download PDF, but cannot edit<br>Compress only shrinks photos - never deletes money or names.</p>
-    </div>
-  </section>
-
-  <section id="sec-about" class="page-section hidden">
-    <div class="card about-card">
-      <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80" alt="Group" loading="lazy">
-      <h3>About Nakawuka Ssakabusolo</h3>
-      <p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
-      <p><b>Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download</p>
-    </div>
-  </section>
-
-  <button type="button" class="btn-red" onclick="logout()">Logout / Back</button>
-  <br><br>
+<section id="sec-dashboard" class="page-section">
+<div class="hero small-hero"><img src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=900&q=80" alt="Saving"><div class="hero-text"><h2>Save any time, any day</h2><p>Minimum: 1,000 UGX</p></div></div>
+<div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small></div>
+<div class="stats-row"><div class="stat-card"><span>👥</span><b id="statMembers">0</b><small>Members</small></div><div class="stat-card"><span>🧾</span><b id="statDeposits">0</b><small>Deposits</small></div><div class="stat-card"><span>📷</span><b id="statShots">0</b><small>Screenshots</small></div></div>
+<div class="card"><h3>👥 Total For Each Person</h3><p id="perPersonHint" class="hint">Tap ➕ Add Money to add money + screenshot. Tap 📷 Add Screenshot to add screenshot only.</p><div id="perPerson"></div></div>
+</section>
+<section id="sec-add" class="page-section hidden">
+<div class="card" id="addFormCard"><img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving"><h3 id="formTitle">➕ Add New Saving</h3><input id="name" placeholder="Full Name *" autocomplete="off"><input id="phone" placeholder="Phone Number *" autocomplete="off"><input id="amount" type="number" placeholder="Money Saved (Min 1000) *"><input id="date" type="date"><label>Screenshot / Receipt Photo:</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button><button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button><p class="center-note">You can save any amount from 1,000 and above, any day.</p></div>
+</section>
+<section id="sec-members" class="page-section hidden"><div class="card"><h3>👥 Members</h3><input id="search" placeholder="🔍 Search by name or phone..." oninput="show()"><div id="perPerson2"></div></div></section>
+<section id="sec-records" class="page-section hidden"><div class="card table-card"><img class="section-img" src="https://images.unsplash.com/photo-1554224154-22dec7ec8818?w=900&q=80" alt="Records"><table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead><tbody id="list"></tbody></table></div></section>
+<section id="sec-downloads" class="page-section hidden"><div class="card"><img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads"><h3>📄 Downloads</h3><div class="flex"><button type="button" class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button><button type="button" class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button></div><button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">🗜️ Compress Old Screenshots To Fit</button><p class="center-note">Members can view & download PDF, but cannot edit<br>Compress only shrinks photos - never deletes money or names.</p></div></section>
+<section id="sec-about" class="page-section hidden"><div class="card about-card"><img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80" alt="Group"><h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p><p><b>Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download</p></div></section>
+<button type="button" class="btn-red" onclick="logout()">Logout / Back</button><br><br>
 </div>
-
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
-<div id="imgViewer" onclick="closeViewer()">
-  <button type="button" onclick="event.stopPropagation(); closeViewer()">X</button>
-  <img id="viewerImg" src="" alt="Receipt full view" onclick="event.stopPropagation()">
-</div>
-<script src="app.js"></script>
-<script src="offline.js"></script>
+<div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
+<script>
+const ADMIN_PASS="1234";const SECRET_LINK_KEY="uzair2026";
+let data=[];let personShots={};
+try{data=JSON.parse(localStorage.getItem('savingsAccounts')||'[]')}catch(e){data=[]}
+try{personShots=JSON.parse(localStorage.getItem('savingsPersonShots')||'{}')}catch(e){personShots={}}
+let editingIndex=-1,receiptForIndex=-1,shotForPerson='',isAdmin=false;
+document.getElementById('date').valueAsDate=new Date();
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function saveAll(){try{localStorage.setItem('savingsAccounts',JSON.stringify(data));localStorage.setItem('savingsPersonShots',JSON.stringify(personShots))}catch(e){alert('Storage full! Photo too big.')}}
+function compressDataURL(d,cb){if(!d||!d.startsWith('data:image'))return cb(d);let img=new Image();img.onload=()=>{let w=img.width,h=img.height,s=Math.min(1,500/w,900/h);w=Math.round(w*s);h=Math.round(h*s);let c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);cb(c.toDataURL('image/jpeg',0.55))};img.onerror=()=>cb(d);img.src=d}
+function fileToCompressedDataURL(f,cb){let r=new FileReader();r.onload=e=>compressDataURL(e.target.result,cb);r.readAsDataURL(f)}
+function openViewer(src){document.getElementById('viewerImg').src=src;document.getElementById('imgViewer').classList.add('open')}
+function closeViewer(){document.getElementById('imgViewer').classList.remove('open');document.getElementById('viewerImg').src=''}
+function toggleMenu(){document.getElementById('sideMenu').classList.toggle('open');document.getElementById('menuOverlay').classList.toggle('show')}
+function goTo(n){['dashboard','add','members','records','downloads','about'].forEach(s=>document.getElementById('sec-'+s).classList.add('hidden'));document.getElementById('sec-'+n).classList.remove('hidden');if(document.getElementById('sideMenu').classList.contains('open'))toggleMenu();window.scrollTo({top:0,behavior:'smooth'})}
+function enterAsMember(){isAdmin=false;document.getElementById('loginScreen').classList.add('hidden');document.getElementById('main').classList.remove('hidden');document.getElementById('modeBadge').innerText='👀 MEMBER VIEW - VIEW ONLY';document.getElementById('modeBadge').className='badge badge-member';document.getElementById('addFormCard').classList.add('hidden');document.getElementById('actionHead').classList.add('hidden');goTo('dashboard');show()}
+function login(){if(document.getElementById('passInput').value===ADMIN_PASS){isAdmin=true;document.getElementById('loginScreen').classList.add('hidden');document.getElementById('main').classList.remove('hidden');document.getElementById('modeBadge').innerText='🔐 ADMIN MODE - YOU CAN EDIT';document.getElementById('modeBadge').className='badge badge-admin';document.getElementById('addFormCard').classList.remove('hidden');document.getElementById('actionHead').classList.remove('hidden');goTo('dashboard');show()}else alert('Wrong password!')}
+function logout(){document.getElementById('main').classList.add('hidden');document.getElementById('loginScreen').classList.remove('hidden');document.getElementById('passInput').value='';if(document.getElementById('sideMenu').classList.contains('open'))toggleMenu()}
+function saveRecord(){if(!isAdmin)return alert('Members cannot add.');let name=document.getElementById('name').value.trim(),phone=document.getElementById('phone').value.trim(),amount=Number(document.getElementById('amount').value),date=document.getElementById('date').value;if(!name||!phone)return alert('Add name and phone');if(!amount||amount<1000)return alert('Minimum 1,000 UGX');if(!date)return alert('Add date');let file=document.getElementById('photo').files[0];let doSave=(photoData)=>{if(editingIndex>=0){let old=data[editingIndex].photo||'';data[editingIndex]={name,phone,amount,date,photo:photoData||old};alert('Updated!')}else{data.push({name,phone,amount,date,photo:photoData||''});alert('Saved: '+amount.toLocaleString()+' UGX for '+name)}if(photoData){if(!personShots[name])personShots[name]=[];if(!personShots[name].some(s=>s.photo===photoData))personShots[name].push({date,photo:photoData,amount})}saveAll();cancelEdit();show();goTo('dashboard')};if(file)fileToCompressedDataURL(file,doSave);else doSave('')}
+function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot add.');cancelEdit();document.getElementById('name').value=name;document.getElementById('phone').value=phone;document.getElementById('amount').value='';document.getElementById('date').valueAsDate=new Date();document.getElementById('formTitle').innerText='➕ Add Money to: '+name;document.getElementById('saveBtn').innerText='Add Money to '+name;goTo('add')}
+function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;document.getElementById('personShotPicker').click()}
+document.getElementById('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,(pd)=>{if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:pd,amount:''});saveAll();show();alert('Screenshot added for '+shotForPerson);shotForPerson='';p.value=''})});
+function deletePersonShot(name,idx){if(!isAdmin)return alert('Members cannot delete.');if(!confirm('Delete this screenshot?'))return;personShots[name].splice(idx,1);saveAll();show()}
+function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];document.getElementById('name').value=r.name;document.getElementById('phone').value=r.phone;document.getElementById('amount').value=r.amount;document.getElementById('date').value=r.date;document.getElementById('formTitle').innerText='✏️ Editing: '+r.name;document.getElementById('saveBtn').innerText='Update Record';document.getElementById('cancelEditBtn').classList.remove('hidden');goTo('add')}
+function cancelEdit(){editingIndex=-1;document.getElementById('name').value='';document.getElementById('phone').value='';document.getElementById('amount').value='';document.getElementById('photo').value='';document.getElementById('date').valueAsDate=new Date();document.getElementById('formTitle').innerText='➕ Add New Saving';document.getElementById('saveBtn').innerText='Save Record';document.getElementById('cancelEditBtn').classList.add('hidden')}
+function addReceiptLater(i){if(!isAdmin)return alert('Members cannot add.');receiptForIndex=i;document.getElementById('receiptPicker').click()}
+document.getElementById('receiptPicker').addEventListener('change',function(){let file=this.files[0];if(!file||receiptForIndex<0)return;let p=this;fileToCompressedDataURL(file,(pd)=>{data[receiptForIndex].photo=pd;let nm=data[receiptForIndex].name;if(!personShots[nm])personShots[nm]=[];if(!personShots[nm].some(s=>s.photo===pd))personShots[nm].push({date:data[receiptForIndex].date,photo:pd,amount:data[receiptForIndex].amount});saveAll();show();alert('Receipt added!');receiptForIndex=-1;p.value=''})});
+function deleteRecord(i){if(!isAdmin)return alert('Members cannot delete.');if(prompt('Enter Admin Password to delete:')!==ADMIN_PASS)return alert('Wrong password');if(!confirm('Delete this record?'))return;data.splice(i,1);saveAll();show()}
+function compressAllOldScreenshots(){if(!confirm('Compress all old screenshots? Money will NOT be deleted.'))return;let tasks=[];data.forEach((r,i)=>{if(r.photo)tasks.push({type:'data',i})});for(let n in personShots)personShots[n].forEach((s,idx)=>{if(s.photo)tasks.push({type:'shot',name:n,idx})});if(!tasks.length)return alert('No screenshots to compress.');let done=0;tasks.forEach(t=>{let src=t.type==='data'?data[t.i].photo:personShots[t.name][t.idx].photo;compressDataURL(src,c=>{if(t.type==='data')data[t.i].photo=c;else personShots[t.name][t.idx].photo=c;done++;if(done===tasks.length){saveAll();show();alert('Done! Compressed '+done)}})})}
+function countScreenshotsFor(name){return Math.max((personShots[name]||[]).length,data.filter(r=>r.name===name&&r.photo).length)}
+function buildPerPersonHTML(){let per={},perPhone={};data.forEach(r=>{per[r.name]=(per[r.name]||0)+(Number(r.amount)||0);perPhone[r.name]=r.phone});for(let k in personShots){if(!per[k]){per[k]=0;perPhone[k]=''}}
+let html='';for(let k in per){let shots=personShots[k]||[];if(!shots.length){shots=data.filter(r=>r.name===k&&r.photo).map(r=>({date:r.date,photo:r.photo,amount:r.amount}))}
+let shotsHtml='';if(shots.length){let items=shots.map((s,si)=>{let del=isAdmin?'<button type="button" class="shot-del" data-act="del-shot" data-name="'+esc(k)+'" data-idx="'+si+'">x</button>':'';return '<span class="shot-item"><img class="sshot" src="'+esc(s.photo)+'" alt="receipt" data-act="view-shot" data-name="'+esc(k)+'" data-idx="'+si+'">'+del+'<br><small>'+esc(s.date||'')+'</small></span>'}).join('');shotsHtml='<div><small>📷 Screenshots ('+shots.length+')</small><div class="shot-wrap">'+items+'</div></div>'}else shotsHtml='<small style="color:#999">No screenshots yet</small>';
+let btns='';if(isAdmin)btns='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="add-money-btn" data-act="add-money" data-name="'+esc(k)+'" data-phone="'+esc(perPhone[k]||'')+'">➕ Add Money</button><button type="button" class="add-shot-btn" data-act="add-shot" data-name="'+esc(k)+'">📷 Add Screenshot</button></div>';
+html+='<div class="person-total"><div class="person-row"><div class="p-info"><b>'+esc(k)+'</b><br><small>'+esc(perPhone[k])+'</small><br><b>'+(per[k]||0).toLocaleString()+' UGX</b></div>'+btns+'</div>'+shotsHtml+'</div>'}
+return html||'<p style="color:#888">No savings yet</p>'}
+function show(){let q=(document.getElementById('search').value||'').toLowerCase(),html='',grand=0,per={};data.forEach(r=>{grand+=Number(r.amount)||0;per[r.name]=(per[r.name]||0)+(Number(r.amount)||0)});let totalShots=0;for(let k in personShots)totalShots+=personShots[k].length;document.getElementById('perPerson').innerHTML=buildPerPersonHTML();let m=document.getElementById('perPerson2');if(m)m.innerHTML=buildPerPersonHTML();document.getElementById('grandTotal').innerText=grand.toLocaleString()+' UGX';document.getElementById('memberCount').innerText=Object.keys(per).length+' members | '+data.length+' deposits';document.getElementById('statMembers').innerText=Object.keys(per).length;document.getElementById('statDeposits').innerText=data.length;document.getElementById('statShots').innerText=totalShots;data.forEach((r,i)=>{if(!(r.name||'').toLowerCase().includes(q)&&!(r.phone||'').includes(q))return;let actions='';if(isAdmin)actions='<td><button type="button" class="action-btn btn-orange" data-act="add-receipt" data-idx="'+i+'">+ Receipt</button><button type="button" class="action-btn btn-blue" data-act="edit" data-idx="'+i+'">Edit</button><button type="button" class="action-btn btn-red" data-act="delete" data-idx="'+i+'">Delete</button></td>';let thumb='No photo';if(r.photo)thumb='<img class="thumb" src="'+esc(r.photo)+'" alt="receipt" data-act="view-record" data-idx="'+i+'">';html+='<tr><td>'+thumb+'</td><td><b>'+esc(r.name)+'</b><br><small>'+esc(r.phone)+'</small></td><td><b>'+(Number(r.amount)||0).toLocaleString()+'</b></td><td>'+esc(r.date)+'</td>'+actions+'</tr>'});document.getElementById('list').innerHTML=html||'<tr><td colspan="5" style="text-align:center">No records found</td></tr>'}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b)return;let act=b.dataset.act,idx=b.dataset.idx!==undefined?Number(b.dataset.idx):-1,name=b.dataset.name||'';if(act==='add-money')addMoneyToPerson(name,b.dataset.phone||'');if(act==='add-shot')addShotForPerson(name);if(act==='del-shot')deletePersonShot(name,idx);if(act==='add-receipt')addReceiptLater(idx);if(act==='edit')editRecord(idx);if(act==='delete')deleteRecord(idx);if(act==='view-shot'){let s=(personShots[name]||[])[idx];if(s)openViewer(s.photo)}if(act==='view-record'){if(data[idx]&&data[idx].photo)openViewer(data[idx].photo)}});
+async function downloadPDF(){if(!data.length)return alert('No records yet');try{const{jsPDF}=window.jspdf;const doc=new jsPDF();let grand=data.reduce((a,b)=>a+(Number(b.amount)||0),0);let per={};data.forEach(r=>{let k=r.name+' ('+r.phone+')';per[k]=(per[k]||0)+(Number(r.amount)||0)});let y=15;doc.setFontSize(18);doc.text('Savings Accounts - Full Report',14,y);y+=10;doc.setFontSize(11);doc.text('Date: '+new Date().toLocaleString(),14,y);y+=10;doc.setFontSize(13);doc.text('Total: '+grand.toLocaleString()+' UGX',14,y);y+=10;doc.setFontSize(12);doc.text('Total For Each Person:',14,y);y+=8;doc.setFontSize(11);for(let k in per){let line=doc.splitTextToSize(k+' - '+per[k].toLocaleString()+' UGX',180);doc.text(line,16,y);y+=7*line.length;if(y>270){doc.addPage();y=15}}y+=5;doc.setFontSize(12);doc.text('All Records:',14,y);y+=8;doc.setFontSize(10);data.forEach(r=>{let line=r.name+' | '+r.phone+' | '+(Number(r.amount)||0).toLocaleString()+' | '+r.date+' | '+(r.photo?'Yes':'No');let w=doc.splitTextToSize(line,180);doc.text(w,14,y);y+=7*w.length;if(y>270){doc.addPage();y=15}});let fn='Savings_'+new Date().toISOString().slice(0,10)+'.pdf';let blob=doc.output('blob');let file=new File([blob],fn,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Savings Report',text:'Here is our Savings report'});return}catch(e){}}doc.save(fn)}catch(err){alert('PDF error: '+err.message)}}
+function downloadCSV(){let csv='Name,Phone,Money Saved,Date\n'+data.map(r=>'"'+String(r.name).replace(/"/g,'""')+'","'+String(r.phone).replace(/"/g,'""')+'",'+(Number(r.amount)||0)+','+r.date).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Savings_Accounts.csv';a.click()}
+if(new URLSearchParams(window.location.search).get('admin')===SECRET_LINK_KEY){document.getElementById('hiddenAdmin').classList.remove('hidden')}
+show();
+</script>
 </body>
 </html>
