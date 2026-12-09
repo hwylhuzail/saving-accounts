@@ -13,26 +13,26 @@
 </head>
 <body>
 <header class="topbar">
-  <button class="hamburger" onclick="toggleMenu()">☰</button>
+  <button type="button" class="hamburger" onclick="toggleMenu()">☰</button>
   <div class="logo">💰 Savings Accounts</div>
   <span id="offlineBadge" class="offline-badge">📶 Checking...</span>
   <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
 </header>
 
 <div id="sideMenu" class="side-menu">
-  <button class="close-menu" onclick="toggleMenu()">✕</button>
+  <button type="button" class="close-menu" onclick="toggleMenu()">✕</button>
   <div class="menu-profile">
     <img src="https://images.unsplash.com/photo-1554672408-730436b60dde?w=200&q=80" alt="Savings" loading="lazy">
     <b>Nakawuka Ssakabusolo</b>
     <small>Save any time, any day</small>
   </div>
-  <button onclick="goTo('dashboard')">🏠 Dashboard</button>
-  <button onclick="goTo('add')">➕ Add New Saving</button>
-  <button onclick="goTo('members')">👥 Members</button>
-  <button onclick="goTo('records')">🧾 All Records</button>
-  <button onclick="goTo('downloads')">📄 Downloads</button>
-  <button onclick="goTo('about')">ℹ️ About Group</button>
-  <button class="menu-logout" onclick="logout()">🚪 Logout</button>
+  <button type="button" onclick="goTo('dashboard')">🏠 Dashboard</button>
+  <button type="button" onclick="goTo('add')">➕ Add New Saving</button>
+  <button type="button" onclick="goTo('members')">👥 Members</button>
+  <button type="button" onclick="goTo('records')">🧾 All Records</button>
+  <button type="button" onclick="goTo('downloads')">📄 Downloads</button>
+  <button type="button" onclick="goTo('about')">ℹ️ About Group</button>
+  <button type="button" class="menu-logout" onclick="logout()">🚪 Logout</button>
 </div>
 <div id="menuOverlay" class="menu-overlay" onclick="toggleMenu()"></div>
 
@@ -45,7 +45,7 @@
     </div>
   </div>
   <p class="sub">Welcome, Member</p>
-  <button class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
+  <button type="button" class="btn-blue" onclick="enterAsMember()">👀 View Savings<br><small style="color:white">View everything - Cannot edit</small></button>
   <div class="visual-row">
     <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=400&q=80" alt="Money" loading="lazy">
     <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&q=80" alt="Group" loading="lazy">
@@ -55,7 +55,7 @@
   <div id="hiddenAdmin" class="hidden admin-box">
     <p><b>🔐 Admin</b></p>
     <input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off">
-    <button class="btn-green" onclick="login()">Login as Admin</button>
+    <button type="button" class="btn-green" onclick="login()">Login as Admin</button>
   </div>
 </div>
 
@@ -77,7 +77,6 @@
       <div id="perPerson"></div>
     </div>
   </section>
-
   <section id="sec-add" class="page-section hidden">
     <div class="card" id="addFormCard">
       <img class="section-img" src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=80" alt="Add saving" loading="lazy">
@@ -88,8 +87,8 @@
       <input id="date" type="date">
       <label>Screenshot / Receipt Photo:</label>
       <input id="photo" type="file" accept="image/*">
-      <button class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button>
-      <button class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
+      <button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button>
+      <button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button>
       <p class="center-note">You can save any amount from 1,000 and above, any day.</p>
     </div>
   </section>
@@ -117,10 +116,10 @@
       <img class="section-img" src="https://images.unsplash.com/photo-1568452451980-5e5c2d0a9e1a?w=900&q=80" alt="Downloads" loading="lazy">
       <h3>📄 Downloads</h3>
       <div class="flex">
-        <button class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button>
-        <button class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button>
+        <button type="button" class="btn-blue" onclick="downloadPDF()">📄 Download Real PDF</button>
+        <button type="button" class="btn-dark" onclick="downloadCSV()">⬇️ Download Excel (CSV)</button>
       </div>
-      <button class="btn-orange" onclick="compressAllOldScreenshots()">🗜️ Compress Old Screenshots To Fit</button>
+      <button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">🗜️ Compress Old Screenshots To Fit</button>
       <p class="center-note">Members can view & download PDF, but cannot edit<br>Compress only shrinks photos - never deletes money or names.</p>
     </div>
   </section>
@@ -134,15 +133,15 @@
     </div>
   </section>
 
-  <button class="btn-red" onclick="logout()">Logout / Back</button>
+  <button type="button" class="btn-red" onclick="logout()">Logout / Back</button>
   <br><br>
 </div>
 
 <input type="file" id="receiptPicker" accept="image/*" class="hidden">
 <input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="imgViewer" onclick="closeViewer()">
-  <button onclick="closeViewer()">X</button>
-  <img id="viewerImg" src="" onclick="event.stopPropagation()">
+  <button type="button" onclick="event.stopPropagation(); closeViewer()">X</button>
+  <img id="viewerImg" src="" alt="Receipt full view" onclick="event.stopPropagation()">
 </div>
 <script src="app.js"></script>
 <script src="offline.js"></script>
