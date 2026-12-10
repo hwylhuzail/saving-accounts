@@ -1,3 +1,30 @@
+// === SUPABASE - Screenshots Cloud Storage ===
+const SUPABASE_URL = "https://yhcltibuprvtfavxpnlo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fPXk5pRTT_e05cCBFUKMtg_D7OtjeDQ";
+let supabaseClient = null;
+try{
+  if(window.supabase){
+    supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+}catch(e){ console.log("Supabase init failed", e); }
+
+async function uploadScreenshot(dataUrl){
+  try{
+    if(!supabaseClient) return dataUrl;
+    if(!dataUrl || !dataUrl.startsWith('data:image')) return dataUrl;
+    let res = await fetch(dataUrl);
+    let blob = await res.blob();
+    let name = Date.now() + "_" + Math.floor(Math.random()*10000) + ".jpg";
+    let up = await supabaseClient.storage.from('receipts').upload(name, blob, { contentType: 'image/jpeg', upsert: true });
+    if(up.error) throw up.error;
+    let pub = supabaseClient.storage.from('receipts').getPublicUrl(name);
+    return pub.data.publicUrl;
+  }catch(e){
+    console.log("Supabase upload failed, using local:", e.message);
+    return dataUrl;
+  }
+}
+
 window.onerror=function(m,s,l,c){var b=document.getElementById('errBox');if(b){b.style.display='block';b.textContent='Error: '+m+' (line '+l+')';}return false;};
 function el(id){return document.getElementById(id)}
 let ADMIN_PASS=localStorage.getItem('adminPass')||"1234";const SECRET_LINK_KEY="uzair2026";
@@ -12,7 +39,31 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function saveAll(){try{localStorage.setItem('savingsAccounts',JSON.stringify(data));localStorage.setItem('savingsPersonShots',JSON.stringify(personShots))}catch(e){alert('Storage full! Photo too big.')}}
 function changeAdminPass(){if(!isAdmin)return alert('Admin only');let np=el('newPassInput').value.trim();if(np.length<4)return alert('Password must be 4+ chars');ADMIN_PASS=np;localStorage.setItem('adminPass',np);alert('Admin password changed! New: '+np);el('newPassInput').value=''}
 function saveAnnouncement(){if(!isAdmin)return alert('Admin only');let t=el('announceInput').value.trim();let m=el('meetingInput').value;if(t){announcements=t;localStorage.setItem('announceText',t)}if(m){meetingDate=m;localStorage.setItem('meetingDate',m)}show();alert('Announcement saved!')}
-function shareWhatsApp(){let grand=data.reduce((a,b)=>a+(Number(b&&b.amount)||0),0);let txt='Savings Accounts - Nakawuka Ssakabusolo\nTotal Group: '+grand.toLocaleString()+' UGX\nCheck your total in the app!';window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+// === REAL WHATSAPP SHARE - Real Share Sheet + Full Report ===
+async function shareWhatsApp(){
+  let grand=data.reduce((a,b)=>a+(Number(b&&b.amount)||0),0);
+  let per={};
+  data.forEach(r=>{if(!r||!r.name)return;per[r.name]=(per[r.name]||0)+(Number(r.amount)||0)});
+  let sorted=Object.keys(per).sort((a,b)=>per[b]-per[a]);
+  let lines=sorted.map((n,i)=>(i+1)+". "+n+" - "+per[n].toLocaleString()+" UGX").join("\n");
+  let txt="*SAVINGS ACCOUNTS - Nakawuka Ssakabusolo*\n";
+  txt+="Save today, shine tomorrow\n";
+  txt+="--------------------------\n";
+  txt+="*TOTAL GROUP:* "+grand.toLocaleString()+" UGX\n";
+  txt+="*Members:* "+Object.keys(per).length+" | *Deposits:* "+data.length+"\n";
+  if(meetingDate) txt+="*Next Meeting:* "+meetingDate+"\n";
+  if(announcements) txt+="\n*Announcement:* "+announcements+"\n";
+  txt+="\n*TOTAL FOR EACH PERSON:*\n"+(lines||"No savings yet")+"\n";
+  txt+="\nCheck your total in the app:\nhttps://saving-accounts.vercel.app/\n";
+  txt+="\nPlease confirm your total. If wrong, tell Admin now.";
+  try{
+    if(navigator.share){
+      await navigator.share({title:'Savings Accounts - Nakawuka Ssakabusolo', text:txt, url:'https://saving-accounts.vercel.app/'});
+      return;
+    }
+  }catch(e){}
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
 function exportBackup(){let obj={data,personShots,announcements,meetingDate,exported:new Date().toISOString()};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download='Savings_Backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();alert('Backup downloaded! Keep it safe.')}
 function printLastReceipt(){if(!data.length)return alert('No records');let r=data[data.length-1];let w=window.open('','_blank');w.document.write('<h2>Savings Receipt</h2><p>Group: Nakawuka Ssakabusolo</p><p>Name: '+esc(r.name)+'</p><p>Phone: '+esc(r.phone)+'</p><p>Amount: '+(Number(r.amount)||0).toLocaleString()+' UGX</p><p>Date: '+esc(r.date)+'</p><p>Thank you for saving!</p>');w.print()}
 function compressDataURL(d,cb){if(!d||!d.startsWith('data:image'))return cb(d);let img=new Image();img.onload=()=>{let w=img.width,h=img.height,s=Math.min(1,500/w,900/h);w=Math.round(w*s);h=Math.round(h*s);let c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);cb(c.toDataURL('image/jpeg',0.55))};img.onerror=()=>cb(d);img.src=d}
@@ -24,16 +75,16 @@ function goTo(n){['dashboard','add','members','records','downloads','about'].for
 function enterAsMember(){isAdmin=false;el('loginScreen').classList.add('hidden');el('main').classList.remove('hidden');el('modeBadge').innerHTML='MEMBER VIEW - VIEW ONLY';el('modeBadge').className='badge badge-member';el('addFormCard').classList.add('hidden');el('actionHead').classList.add('hidden');if(el('announceForm'))el('announceForm').classList.add('hidden');goTo('dashboard');show()}
 function login(){if(el('passInput').value===ADMIN_PASS){isAdmin=true;el('loginScreen').classList.add('hidden');el('main').classList.remove('hidden');el('modeBadge').innerHTML='ADMIN MODE - YOU CAN EDIT';el('modeBadge').className='badge badge-admin';el('addFormCard').classList.remove('hidden');el('actionHead').classList.remove('hidden');if(el('announceForm'))el('announceForm').classList.remove('hidden');goTo('dashboard');show()}else alert('Wrong password!')}
 function logout(){el('main').classList.add('hidden');el('loginScreen').classList.remove('hidden');el('passInput').value='';if(el('sideMenu').classList.contains('open'))toggleMenu()}
-function saveRecord(){if(!isAdmin)return alert('Members cannot add.');let name=el('name').value.trim(),phone=el('phone').value.trim(),amount=Number(el('amount').value),date=el('date').value;if(!name||!phone)return alert('Add name and phone');if(!amount||amount<1000)return alert('Minimum 1,000 UGX');if(!date)return alert('Add date');let file=el('photo').files[0];let doSave=(photoData)=>{if(editingIndex>=0){let old=data[editingIndex].photo||'';data[editingIndex]={name,phone,amount,date,photo:photoData||old};alert('Updated!')}else{data.push({name,phone,amount,date,photo:photoData||''});alert('Saved: '+amount.toLocaleString()+' UGX for '+name)}if(photoData){if(!personShots[name])personShots[name]=[];if(!personShots[name].some(s=>s.photo===photoData))personShots[name].push({date,photo:photoData,amount})}saveAll();cancelEdit();show();goTo('dashboard')};if(file)fileToCompressedDataURL(file,doSave);else doSave('')}
+function saveRecord(){if(!isAdmin)return alert('Members cannot add.');let name=el('name').value.trim(),phone=el('phone').value.trim(),amount=Number(el('amount').value),date=el('date').value;if(!name||!phone)return alert('Add name and phone');if(!amount||amount<1000)return alert('Minimum 1,000 UGX');if(!date)return alert('Add date');let file=el('photo').files[0];let doSave=async (photoData)=>{let finalPhoto=photoData||'';if(finalPhoto && finalPhoto.startsWith('data:image')){finalPhoto=await uploadScreenshot(finalPhoto);}if(editingIndex>=0){let old=data[editingIndex].photo||'';data[editingIndex]={name,phone,amount,date,photo:finalPhoto||old};alert('Updated!')}else{data.push({name,phone,amount,date,photo:finalPhoto||''});alert('Saved: '+amount.toLocaleString()+' UGX for '+name)}if(finalPhoto){if(!personShots[name])personShots[name]=[];if(!personShots[name].some(s=>s.photo===finalPhoto))personShots[name].push({date,photo:finalPhoto,amount})}saveAll();cancelEdit();show();goTo('dashboard')};if(file)fileToCompressedDataURL(file,doSave);else doSave('')}
 function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot add.');cancelEdit();el('name').value=name;el('phone').value=phone;el('amount').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add Money to: '+name;el('saveBtn').innerText='Add Money to '+name;goTo('add')}
 function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;el('personShotPicker').click()}
-if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,(pd)=>{if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:pd,amount:''});saveAll();show();alert('Screenshot added for '+shotForPerson);shotForPerson='';p.value=''})});
+if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:url,amount:''});saveAll();show();alert('Screenshot added for '+shotForPerson);shotForPerson='';p.value=''})});
 function deletePersonShot(name,idx){if(!isAdmin)return alert('Members cannot delete.');if(!confirm('Delete this screenshot?'))return;personShots[name].splice(idx,1);saveAll();show()}
 function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');goTo('add')}
 function cancelEdit(){editingIndex=-1;el('name').value='';el('phone').value='';el('amount').value='';el('photo').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add New Saving';el('saveBtn').innerText='Save Record';el('cancelEditBtn').classList.add('hidden')}
 function addReceiptLater(i){if(!isAdmin)return alert('Members cannot add.');receiptForIndex=i;el('receiptPicker').click()}
 if(el('restorePicker'))el('restorePicker').addEventListener('change',function(){let f=this.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{try{let o=JSON.parse(e.target.result);if(o.data)data=o.data;if(o.personShots)personShots=o.personShots;if(o.announcements){announcements=o.announcements;localStorage.setItem('announceText',announcements)}if(o.meetingDate){meetingDate=o.meetingDate;localStorage.setItem('meetingDate',meetingDate)}saveAll();show();alert('Backup restored!')}catch(err){alert('Invalid backup file')}};r.readAsText(f);this.value=''});
-if(el('receiptPicker'))el('receiptPicker').addEventListener('change',function(){let file=this.files[0];if(!file||receiptForIndex<0)return;let p=this;fileToCompressedDataURL(file,(pd)=>{data[receiptForIndex].photo=pd;let nm=data[receiptForIndex].name;if(!personShots[nm])personShots[nm]=[];if(!personShots[nm].some(s=>s.photo===pd))personShots[nm].push({date:data[receiptForIndex].date,photo:pd,amount:data[receiptForIndex].amount});saveAll();show();alert('Receipt added!');receiptForIndex=-1;p.value=''})});
+if(el('receiptPicker'))el('receiptPicker').addEventListener('change',function(){let file=this.files[0];if(!file||receiptForIndex<0)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);data[receiptForIndex].photo=url;let nm=data[receiptForIndex].name;if(!personShots[nm])personShots[nm]=[];if(!personShots[nm].some(s=>s.photo===url))personShots[nm].push({date:data[receiptForIndex].date,photo:url,amount:data[receiptForIndex].amount});saveAll();show();alert('Receipt added!');receiptForIndex=-1;p.value=''})});
 function deleteRecord(i){if(!isAdmin)return alert('Members cannot delete.');if(prompt('Enter Admin Password to delete:')!==ADMIN_PASS)return alert('Wrong password');if(!confirm('Delete this record?'))return;data.splice(i,1);saveAll();show()}
 function compressAllOldScreenshots(){if(!confirm('Compress all old screenshots? Money will NOT be deleted.'))return;let tasks=[];data.forEach((r,i)=>{if(r.photo)tasks.push({type:'data',i})});for(let n in personShots)personShots[n].forEach((s,idx)=>{if(s.photo)tasks.push({type:'shot',name:n,idx})});if(!tasks.length)return alert('No screenshots to compress.');let done=0;tasks.forEach(t=>{let src=t.type==='data'?data[t.i].photo:personShots[t.name][t.idx].photo;compressDataURL(src,c=>{if(t.type==='data')data[t.i].photo=c;else personShots[t.name][t.idx].photo=c;done++;if(done===tasks.length){saveAll();show();alert('Done! Compressed '+done)}})})}
 function openProfile(name){currentProfile=name;let total=0;let phone='';data.forEach(r=>{if(r.name===name){total+=(Number(r.amount)||0);phone=r.phone}});let hist=data.filter(r=>r.name===name);let shots=personShots[name]||[];el('profileName').innerText=name;el('profilePhone').innerText=phone;el('profileTotal').innerText='Total: '+total.toLocaleString()+' UGX';let badge='';if(total>=500000)badge='<span class="badge-gold">GOLD SAVER - 500k+</span>';else if(total>=200000)badge='<span class="badge-silver">SILVER SAVER - 200k+</span>';else if(total>=50000)badge='<span class="badge-gold">RISING SAVER</span>';el('profileBadge').innerHTML=badge;el('profileHistory').innerHTML='<h4>History ('+hist.length+')</h4>'+hist.map(r=>'<p>'+esc(r.date)+' - '+(Number(r.amount)||0).toLocaleString()+' UGX</p>').join('');el('profileShots').innerHTML='<h4>Screenshots ('+shots.length+')</h4><div class="shot-wrap">'+shots.map((s,si)=>'<span class="shot-item"><img class="sshot" src="'+esc(s.photo)+'" data-act="view-shot" data-name="'+esc(name)+'" data-idx="'+si+'"></span>').join('')+'</div>';el('profileModal').classList.remove('hidden')}
