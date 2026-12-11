@@ -142,8 +142,34 @@ function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot a
 function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;el('personShotPicker').click()}
 if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:url,amount:''});await saveAll();show();alert('Screenshot added for '+shotForPerson+' - saved to Supabase!');shotForPerson='';p.value=''})});
 
-// DELETE screenshot from BOTH site + Supabase Storage
-async function deletePersonShot(name,idx){if(!isAdmin)return alert('Members cannot delete.');if(!confirm('Delete this screenshot from site AND Supabase?'))return;let shot=(personShots[name]||[])[idx];if(shot && shot.photo){await deleteFromStorage(shot.photo);}personShots[name].splice(idx,1);await saveAll();show();if(currentProfile===name) openProfile(name);alert('Deleted from site + Supabase');}
+// === FIXED DELETE - deletes from personShots OR data + Supabase Storage ===
+async function deletePersonShot(name,idx){
+  if(!isAdmin) return alert('Members cannot delete. Login as Admin first.');
+  if(!confirm('Delete this screenshot from site AND Supabase?')) return;
+  let shot = (personShots[name] || [])[idx];
+  // Case 1: screenshot lives in personShots (normal Add Screenshot)
+  if(shot){
+    if(shot.photo) await deleteFromStorage(shot.photo);
+    personShots[name].splice(idx,1);
+    data.forEach(r=>{ if(r.name===name && r.photo===shot.photo) r.photo=''; });
+    await saveAll(); show(); if(currentProfile===name) openProfile(name);
+    alert('Deleted from site + Supabase');
+    return;
+  }
+  // Case 2: screenshot lives in data only (fallback in buildPerPersonHTML / old records)
+  let dataShots = data.filter(r=>r.name===name && r.photo);
+  let rec = dataShots[idx];
+  if(rec){
+    if(rec.photo) await deleteFromStorage(rec.photo);
+    let dataIdx = data.indexOf(rec);
+    if(dataIdx>=0) data[dataIdx].photo='';
+    if(personShots[name]) personShots[name] = personShots[name].filter(s=>s.photo!==rec.photo);
+    await saveAll(); show(); if(currentProfile===name) openProfile(name);
+    alert('Deleted from site + Supabase');
+    return;
+  }
+  alert('Screenshot not found - refresh and try again');
+}
 
 function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');goTo('add')}
 function cancelEdit(){editingIndex=-1;el('name').value='';el('phone').value='';el('amount').value='';el('photo').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add New Saving';el('saveBtn').innerText='Save Record';el('cancelEditBtn').classList.add('hidden')}
@@ -164,7 +190,22 @@ function show(){try{let q=(el('search')&&el('search').value||'').toLowerCase();l
 if(el('announceText')&&announcements)el('announceText').innerText=announcements;if(el('meetingText')&&meetingDate)el('meetingText').innerText=meetingDate;
 let sorted=Object.keys(per).sort((a,b)=>per[b]-per[a]).slice(0,3);let lb=el('leaderboard');if(lb){if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>';else{let max=per[sorted[0]]||1;lb.innerHTML=sorted.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+'</b><small>'+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join('')}};
 let feed=el('activityFeed');if(feed){let sortedData=[...data].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);feed.innerHTML=sortedData.length?sortedData.map(r=>'<div class="feed-item"><span>'+esc(r.name)+'</span><small>'+esc(r.date)+'</small><span class="f-amt">'+(Number(r.amount)||0).toLocaleString()+' UGX</span></div>').join(''):'<p style="color:#888">No activity yet</p>'}let now=new Date();data.forEach((r,i)=>{if(!r)return;if(!(r.name||'').toLowerCase().includes(q)&&!(r.name||'').toLowerCase().includes(q2)&&!(r.phone||'').includes(q2))return;if(minAmt&&(Number(r.amount)||0)<minAmt)return;if(dateFilter!=='all'){let d=new Date(r.date);if(dateFilter==='week'){let diff=(now-d)/(1000*60*60*24);if(diff>7||diff<0)return}if(dateFilter==='month'){if(d.getMonth()!==now.getMonth()||d.getFullYear()!==now.getFullYear())return}if(dateFilter==='lastmonth'){let lm=new Date(now.getFullYear(),now.getMonth()-1,1);if(d.getMonth()!==lm.getMonth()||d.getFullYear()!==lm.getFullYear())return}}let actions='';if(isAdmin)actions='<td><button type="button" class="action-btn btn-orange" data-act="add-receipt" data-idx="'+i+'">+ Receipt</button><button type="button" class="action-btn btn-blue" data-act="edit" data-idx="'+i+'">Edit</button><button type="button" class="action-btn btn-red" data-act="delete" data-idx="'+i+'">Delete</button></td>';let thumb='No photo';if(r.photo)thumb='<img class="thumb" src="'+esc(r.photo)+'" alt="receipt" data-act="view-record" data-idx="'+i+'">';html+='<tr><td>'+thumb+'</td><td><b>'+esc(r.name)+'</b><br><small>'+esc(r.phone)+'</small></td><td><b>'+(Number(r.amount)||0).toLocaleString()+'</b></td><td>'+esc(r.date)+'</td>'+actions+'</tr>'});if(el('list'))el('list').innerHTML=html||'<tr><td colspan="5" style="text-align:center">No records found</td></tr>'}catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Show error: '+e.message}} }
-document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b)return;let act=b.dataset.act,idx=b.dataset.idx!==undefined?Number(b.dataset.idx):-1,name=b.dataset.name||'';if(act==='add-money')addMoneyToPerson(name,b.dataset.phone||'');if(act==='add-shot')addShotForPerson(name);if(act==='del-shot')deletePersonShot(name,idx);if(act==='add-receipt')addReceiptLater(idx);if(act==='edit')editRecord(idx);if(act==='delete')deleteRecord(idx);if(act==='profile')openProfile(name);if(act==='view-shot'){let s=(personShots[name]||[])[idx];if(s)openViewer(s.photo)}if(act==='view-record'){if(data[idx]&&data[idx].photo)openViewer(data[idx].photo)}});
+
+// === FIXED CLICK HANDLER - Delete wins over View ===
+document.addEventListener('click',e=>{
+  let b=e.target.closest('[data-act]');
+  if(!b) return;
+  if(b.dataset.act==='del-shot'){ e.stopPropagation(); e.preventDefault(); deletePersonShot(b.dataset.name||'', Number(b.dataset.idx)); return; }
+  let act=b.dataset.act,idx=b.dataset.idx!==undefined?Number(b.dataset.idx):-1,name=b.dataset.name||'';
+  if(act==='add-money')addMoneyToPerson(name,b.dataset.phone||'');
+  if(act==='add-shot')addShotForPerson(name);
+  if(act==='add-receipt')addReceiptLater(idx);
+  if(act==='edit')editRecord(idx);
+  if(act==='delete')deleteRecord(idx);
+  if(act==='profile')openProfile(name);
+  if(act==='view-shot'){let s=(personShots[name]||[])[idx];if(s)openViewer(s.photo); else { let ds=data.filter(r=>r.name===name&&r.photo)[idx]; if(ds) openViewer(ds.photo); }}
+  if(act==='view-record'){if(data[idx]&&data[idx].photo)openViewer(data[idx].photo)}
+});
 async function downloadPDF(){if(!data.length)return alert('No records yet');try{const{jsPDF}=window.jspdf;const doc=new jsPDF();let grand=data.reduce((a,b)=>a+(Number(b&&b.amount)||0),0);let per={};data.forEach(r=>{if(!r)return;let k=r.name+' ('+r.phone+')';per[k]=(per[k]||0)+(Number(r.amount)||0)});let y=15;doc.setFontSize(18);doc.text('Savings Accounts - Full Report',14,y);y+=10;doc.setFontSize(11);doc.text('Date: '+new Date().toLocaleString(),14,y);y+=10;doc.setFontSize(13);doc.text('Total: '+grand.toLocaleString()+' UGX',14,y);y+=10;doc.setFontSize(12);doc.text('Total For Each Person:',14,y);y+=8;doc.setFontSize(11);for(let k in per){let line=doc.splitTextToSize(k+' - '+per[k].toLocaleString()+' UGX',180);doc.text(line,16,y);y+=7*line.length;if(y>270){doc.addPage();y=15}}y+=5;doc.setFontSize(12);doc.text('All Records:',14,y);y+=8;doc.setFontSize(10);data.forEach(r=>{if(!r)return;let line=r.name+' | '+r.phone+' | '+(Number(r.amount)||0).toLocaleString()+' | '+r.date+' | '+(r.photo?'Yes':'No');let w=doc.splitTextToSize(line,180);doc.text(w,14,y);y+=7*w.length;if(y>270){doc.addPage();y=15}});let fn='Savings_'+new Date().toISOString().slice(0,10)+'.pdf';let blob=doc.output('blob');let file=new File([blob],fn,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Savings Report',text:'Here is our Savings report'});return}catch(e){}}doc.save(fn)}catch(err){alert('PDF error: '+err.message)}}
 function downloadCSV(){let csv='Name,Phone,Money Saved,Date\n'+data.map(r=>{if(!r)return '';return '"'+String(r.name||'').replace(/"/g,'""')+'","'+String(r.phone||'').replace(/"/g,'""')+'",'+(Number(r.amount)||0)+','+(r.date||'')}).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Savings_Accounts.csv';a.click()}
 try{if(new URLSearchParams(window.location.search).get('admin')===SECRET_LINK_KEY){el('hiddenAdmin').classList.remove('hidden')}}catch(e){}
