@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body>
+<h2>Supabase Test</h2><p id="out">Testing...</p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let out = document.getElementById('out');
+try{
+  let c = supabase.createClient("https://yhcltibuprvtfavxpnlo.supabase.co","sb_publishable_fPXk5pRTT_e05cCBFUKMtg_D7OtjeDQ");
+  out.innerHTML = "Library loaded... trying to read table...";
+  c.from('savings_records').select('*').then(r=>{
+    if(r.error) out.innerHTML = "ERROR: " + r.error.message;
+    else out.innerHTML = "SUCCESS! Connected! Rows in cloud: " + r.data.length;
+  });
+}catch(e){ out.innerHTML = "JS ERROR: " + e.message; }
+</script></body></html>
