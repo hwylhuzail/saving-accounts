@@ -54,7 +54,11 @@
 <section id="sec-add" class="page-section hidden"><div class="card" id="addFormCard"><h3 id="formTitle">Add New Saving</h3><input id="name" placeholder="Full Name *" autocomplete="off"><input id="phone" placeholder="Phone Number *" autocomplete="off"><input id="amount" type="number" placeholder="Money Saved (Min 1000) *"><input id="date" type="date"><label>Screenshot / Receipt Photo:</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button><button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button><button type="button" class="btn-blue" onclick="printLastReceipt()">Print Last Receipt</button><p class="center-note">You can save any amount from 1,000 and above, any day.</p></div></section>
 <section id="sec-members" class="page-section hidden"><div class="card"><h3>Members</h3><input id="search" placeholder="Search by name or phone..." oninput="show()"><div id="perPerson2"></div></div></section>
 <section id="sec-records" class="page-section hidden"><div class="card"><h3>Filter Records</h3><select id="dateFilter" onchange="show()"><option value="all">All Time</option><option value="week">This Week</option><option value="month">This Month</option><option value="lastmonth">Last Month</option></select><input id="minAmount" type="number" placeholder="Min amount filter e.g. 50000" oninput="show()"><input id="search2" placeholder="Search records..." oninput="show()"></div><div class="card table-card"><table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th id="actionHead">Action</th></tr></thead><tbody id="list"></tbody></table></div></section>
-<section id="sec-downloads" class="page-section hidden"><div class="card"><h3>Downloads & Backup</h3><div class="flex"><button type="button" class="btn-blue" onclick="downloadPDF()">Download PDF Report</button><button type="button" class="btn-dark" onclick="downloadCSV()">Download Excel (CSV)</button></div><div class="flex"><button type="button" class="btn-green" onclick="exportBackup()">Export Backup (JSON)</button><button type="button" class="btn-orange" onclick="document.getElementById('restorePicker').click()">Restore Backup</button></div><input type="file" id="restorePicker" accept=".json" class="hidden"><button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">Compress Old Screenshots To Fit</button><p class="center-note">Backup = Export JSON every week. If phone breaks, Restore it.</p></div>
+<section id="sec-downloads" class="page-section hidden"><div class="card"><h3>Downloads & Backup</h3><div class="flex"><button type="button" class="btn-blue" onclick="downloadPDF()">Download PDF Report</button><button type="button" class="btn-dark" onclick="downloadCSV()">Download Excel (CSV)</button></div><div class="flex"><button type="button" class="btn-green" onclick="exportBackup()">Export Backup (JSON)</button><button type="button" class="btn-orange" onclick="document.getElementById('restorePicker').click()">Restore Backup</button></div><input type="file" id="restorePicker" accept=".json" class="hidden"><button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">Compress Old Screenshots To Fit</button>
+<!-- ADDED: Delete All buttons - Admin only, money vs screenshots -->
+<button type="button" class="btn-orange" onclick="deleteAllScreenshotsSite()">🗑️ Delete ALL Screenshots From Site (Money Stays)</button>
+<button type="button" class="btn-red" style="margin:12px 0 0;width:100%" onclick="deleteAllRecordsSite()">🗑️ Delete ALL Records From Site (Money + Screenshots Gone)</button>
+<p class="center-note">Backup = Export JSON every week. If phone breaks, Restore it.</p></div>
 <div class="info-grid"><div class="info-card"><b>Monthly Report</b><p>Download PDF at month end and share on WhatsApp for all members to confirm.</p></div><div class="info-card"><b>Backup</b><p>Download CSV + JSON every week as backup. Keep it safe.</p></div></div></section>
 <section id="sec-about" class="page-section hidden"><div class="card"><h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p><p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p><h3>Frequently Asked</h3><p><b>Can I see my total?</b> Yes, on Dashboard and Members.<br><b>Can I edit my saving?</b> Only Admin can edit, to keep it safe.<br><b>What if I lose my receipt?</b> Your photo in the app is your backup.</p><h3>Our Goal</h3><p>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p></div></section>
 <button type="button" class="btn-red" onclick="logout()">Logout / Back</button><br><br></div>
@@ -62,5 +66,31 @@
 <div id="profileModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeProfile()">✕</button><h3 id="profileName"></h3><p id="profilePhone"></p><b id="profileTotal"></b><div id="profileBadge"></div><div id="profileHistory"></div><div id="profileShots"></div></div></div>
 <div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
 <script src="js/app.js"></script>
+<script>
+// ADDED: Delete All functions - works with your js/app.js globals (data, personShots, saveAll, show, isAdmin)
+async function deleteAllScreenshotsSite(){
+  if(typeof isAdmin !== 'undefined' && !isAdmin) return alert('Admin only');
+  if(!confirm('Delete ALL screenshots from site? Money will NOT be deleted.')) return;
+  try{ personShots = {}; }catch(e){}
+  try{ data.forEach(r => { r.photo = ''; }); }catch(e){}
+  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
+  try{ localStorage.setItem('savingsAccounts', JSON.stringify(data)); }catch(e){}
+  try{ if(typeof saveAll === 'function') await saveAll(); }catch(e){}
+  try{ if(typeof show === 'function') show(); }catch(e){}
+  alert('All screenshots removed from site. Money safe. Now run Supabase SQL to clear Storage too.');
+}
+async function deleteAllRecordsSite(){
+  if(typeof isAdmin !== 'undefined' && !isAdmin) return alert('Admin only');
+  if(prompt('Type DELETE to delete ALL records:') !== 'DELETE') return alert('Cancelled - you must type DELETE');
+  if(!confirm('Delete ALL records? Money + screenshots gone from site. This cannot be undone unless you have a backup.')) return;
+  try{ data = []; }catch(e){}
+  try{ personShots = {}; }catch(e){}
+  try{ localStorage.setItem('savingsAccounts', JSON.stringify([])); }catch(e){}
+  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
+  try{ if(typeof saveAll === 'function') await saveAll(); }catch(e){}
+  try{ if(typeof show === 'function') show(); }catch(e){}
+  alert('All records deleted from site. Now run Supabase SQL to clear cloud too.');
+}
+</script>
 </body>
 </html>
