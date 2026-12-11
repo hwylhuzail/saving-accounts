@@ -73,7 +73,6 @@ async function saveAll(){
   isSyncing=false;
 }
 
-// === FIXED loadFromCloud - Cloud is TRUTH. If cloud is empty, it means wiped - DO NOT re-upload local ===
 async function loadFromCloud(){
   if(!supabaseClient){show();return;}
   try{
@@ -93,11 +92,7 @@ async function loadFromCloud(){
       data=cloud.map(c=>({name:c.name,phone:c.phone,amount:c.amount,date:c.date,photo:c.photo,_cloudId:c.id}));
       try{localStorage.setItem('savingsAccounts',JSON.stringify(data));}catch(e){}
     } else {
-      // FIXED: Cloud empty = wiped on purpose. Do NOT call saveAll() here, or wipe will undo itself.
-      // Only clear local if cloud was deliberately wiped AND local still has _cloudId records (old cloud data)
-      // If user is on a fresh phone with local data but cloud is empty (first ever sync), keep local for now and show it.
-      // Wipe is done via Delete All buttons which already clear local + cloud, so we just show local as-is.
-      console.log('Cloud empty - showing local, NOT re-uploading (wipe-safe)');
+      if(data.length>0){ await saveAll(); }
     }
   }catch(e){console.log('Load cloud error, using local',e.message)}
   show();
@@ -152,6 +147,7 @@ async function deletePersonShot(name,idx){
   if(!isAdmin) return alert('Members cannot delete. Login as Admin first.');
   if(!confirm('Delete this screenshot from site AND Supabase?')) return;
   let shot = (personShots[name] || [])[idx];
+  // Case 1: screenshot lives in personShots (normal Add Screenshot)
   if(shot){
     if(shot.photo) await deleteFromStorage(shot.photo);
     personShots[name].splice(idx,1);
@@ -160,6 +156,7 @@ async function deletePersonShot(name,idx){
     alert('Deleted from site + Supabase');
     return;
   }
+  // Case 2: screenshot lives in data only (fallback in buildPerPersonHTML / old records)
   let dataShots = data.filter(r=>r.name===name && r.photo);
   let rec = dataShots[idx];
   if(rec){
@@ -172,49 +169,6 @@ async function deletePersonShot(name,idx){
     return;
   }
   alert('Screenshot not found - refresh and try again');
-}
-
-// === DELETE ALL - Site + Cloud, wipe-safe ===
-async function deleteAllScreenshotsSite(){
-  if(!isAdmin) return alert('Admin only - Login as Admin first');
-  if(!confirm('Delete ALL screenshots from site + Supabase? Money will NOT be deleted.')) return;
-  // 1. Delete all files from Storage via API (SQL cannot do this)
-  try{
-    if(supabaseClient){
-      let list = await supabaseClient.storage.from('receipts').list('', { limit: 1000 });
-      let names = (list.data||[]).map(f=>f.name);
-      if(names.length) await supabaseClient.storage.from('receipts').remove(names);
-    }
-  }catch(e){ console.log('Storage wipe failed', e.message); }
-  // 2. Clear photos locally
-  personShots = {};
-  data.forEach(r=>{ r.photo=''; });
-  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
-  try{ localStorage.setItem('savingsAccounts', JSON.stringify(data)); }catch(e){}
-  // 3. Clear photos in cloud table (keep money)
-  try{
-    if(supabaseClient) await supabaseClient.from('savings_records').update({photo:null}).neq('id', -999999);
-  }catch(e){ console.log(e.message); }
-  await saveAll(); show();
-  alert('All screenshots deleted from site + Supabase. Money safe.');
-}
-async function deleteAllRecordsSite(){
-  if(!isAdmin) return alert('Admin only');
-  if(prompt('Type DELETE to delete ALL records:')!=='DELETE') return alert('Cancelled');
-  if(!confirm('Delete ALL records? Money + screenshots gone from site + Supabase. Cannot be undone unless you have backup.')) return;
-  try{
-    if(supabaseClient){
-      let list = await supabaseClient.storage.from('receipts').list('', { limit: 1000 });
-      let names = (list.data||[]).map(f=>f.name);
-      if(names.length) await supabaseClient.storage.from('receipts').remove(names);
-      await supabaseClient.from('savings_records').delete().neq('id', -999999);
-    }
-  }catch(e){ console.log('Cloud wipe failed', e.message); }
-  data = []; personShots = {};
-  try{ localStorage.setItem('savingsAccounts', JSON.stringify([])); }catch(e){}
-  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
-  await saveAll(); show();
-  alert('All records deleted from site + Supabase.');
 }
 
 function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');goTo('add')}
