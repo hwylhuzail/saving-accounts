@@ -147,70 +147,56 @@ function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot a
 function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;el('personShotPicker').click()}
 if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:url,amount:''});await saveAll();show();alert('Screenshot added for '+shotForPerson+' - saved to Supabase!');shotForPerson='';p.value=''})});
 
-// === FIXED: Delete screenshot = Delete its MONEY too ===
+// === FIXED DELETE - deletes from personShots OR data + Supabase Storage ===
 async function deletePersonShot(name,idx){
   if(!isAdmin) return alert('Members cannot delete. Login as Admin first.');
-  if(!confirm('Delete this screenshot AND its money?\n\nThe deposit for this receipt will be removed too. Total will go down.')) return;
-  // Helper: delete one money record from site + Supabase table + Storage
-  async function deleteMoneyRecord(rec){
-    if(!rec) return;
-    if(rec.photo) await deleteFromStorage(rec.photo);
-    if(rec._cloudId && supabaseClient){
-      try{ await supabaseClient.from('savings_records').delete().eq('id', rec._cloudId); }catch(e){ console.log(e.message); }
-    }
-    let di = data.indexOf(rec);
-    if(di >= 0) data.splice(di, 1);
-  }
+  if(!confirm('Delete this screenshot from site AND Supabase?')) return;
   let shot = (personShots[name] || [])[idx];
-  // Case 1: screenshot in personShots
   if(shot){
     if(shot.photo) await deleteFromStorage(shot.photo);
     personShots[name].splice(idx,1);
-    // 1a. Find money record with SAME photo - delete that money
-    let rec = data.find(r => r.name === name && r.photo === shot.photo);
-    if(rec){
-      await deleteMoneyRecord(rec);
-    } else {
-      // 1b. No matching photo (extra screenshot) - delete LATEST deposit for this person so money still goes
-      let personRecs = data.filter(r => r.name === name);
-      let latest = personRecs[personRecs.length - 1];
-      if(latest) await deleteMoneyRecord(latest);
-    }
+    data.forEach(r=>{ if(r.name===name && r.photo===shot.photo) r.photo=''; });
     await saveAll(); show(); if(currentProfile===name) openProfile(name);
-    alert('Deleted screenshot + its money. Total updated.');
+    alert('Deleted from site + Supabase');
     return;
   }
-  // Case 2: screenshot in data only (old records / fallback)
   let dataShots = data.filter(r=>r.name===name && r.photo);
-  let rec2 = dataShots[idx];
-  if(rec2){
-    await deleteMoneyRecord(rec2);
-    if(personShots[name]) personShots[name] = personShots[name].filter(s=>s.photo!==rec2.photo);
+  let rec = dataShots[idx];
+  if(rec){
+    if(rec.photo) await deleteFromStorage(rec.photo);
+    let dataIdx = data.indexOf(rec);
+    if(dataIdx>=0) data[dataIdx].photo='';
+    if(personShots[name]) personShots[name] = personShots[name].filter(s=>s.photo!==rec.photo);
     await saveAll(); show(); if(currentProfile===name) openProfile(name);
-    alert('Deleted screenshot + its money. Total updated.');
+    alert('Deleted from site + Supabase');
     return;
   }
   alert('Screenshot not found - refresh and try again');
 }
 
-// === DELETE ALL - Now follows same rule: screenshot gone = money gone ===
+// === DELETE ALL - Site + Cloud, wipe-safe ===
 async function deleteAllScreenshotsSite(){
   if(!isAdmin) return alert('Admin only - Login as Admin first');
-  if(!confirm('Delete ALL screenshots AND ALL money?\n\nNew rule: screenshot gone = money gone. This will delete every deposit.')) return;
+  if(!confirm('Delete ALL screenshots from site + Supabase? Money will NOT be deleted.')) return;
+  // 1. Delete all files from Storage via API (SQL cannot do this)
   try{
     if(supabaseClient){
       let list = await supabaseClient.storage.from('receipts').list('', { limit: 1000 });
       let names = (list.data||[]).map(f=>f.name);
       if(names.length) await supabaseClient.storage.from('receipts').remove(names);
-      await supabaseClient.from('savings_records').delete().neq('id', -999999);
     }
   }catch(e){ console.log('Storage wipe failed', e.message); }
+  // 2. Clear photos locally
   personShots = {};
-  data = [];
+  data.forEach(r=>{ r.photo=''; });
   try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
-  try{ localStorage.setItem('savingsAccounts', JSON.stringify([])); }catch(e){}
+  try{ localStorage.setItem('savingsAccounts', JSON.stringify(data)); }catch(e){}
+  // 3. Clear photos in cloud table (keep money)
+  try{
+    if(supabaseClient) await supabaseClient.from('savings_records').update({photo:null}).neq('id', -999999);
+  }catch(e){ console.log(e.message); }
   await saveAll(); show();
-  alert('All screenshots + all money deleted from site + Supabase.');
+  alert('All screenshots deleted from site + Supabase. Money safe.');
 }
 async function deleteAllRecordsSite(){
   if(!isAdmin) return alert('Admin only');
