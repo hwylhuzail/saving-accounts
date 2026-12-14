@@ -21,6 +21,9 @@
 .eco-card b{display:block;margin:6px 0 2px}
 .eco-svg{width:100%;height:110px;display:block;border-radius:12px}
 .eco-banner-svg{width:100%;height:110px;display:block;border-radius:12px;margin-bottom:10px}
+.landing-stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.landing-stack .card{margin:0}
+.landing-stack .announce{margin:0}
 @media(max-width:900px){.eco-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:480px){.eco-grid{grid-template-columns:1fr}.eco-wrap{margin:8px;padding:10px}}
 </style>
@@ -50,10 +53,19 @@
 <div id="loginScreen" class="card login-card">
 <div class="hero"><div class="hero-text"><h1>Savings Accounts</h1><p>Save today, shine tomorrow — Nakawuka Ssakabusolo</p></div></div>
 <p class="sub">Welcome, Member • Minimum saving is 1,000 UGX</p>
+<div class="landing-stack">
+<div class="card"><h3 style="margin:0">Live Group Numbers</h3><div class="stats-row" style="margin:10px 0 0"><div class="stat-card"><b id="landingTotal">0 UGX</b><small>Total Saved</small></div><div class="stat-card"><b id="landingMembers">0</b><small>Members</small></div><div class="stat-card"><b id="landingToday">0 UGX</b><small>Today</small></div></div><p class="center-note" id="landingGoalText">Group goal loading...</p><div class="progress"><i id="landingGoalBar" style="width:0%"></i></div></div>
+<div class="card"><h3 style="margin:0">Find My Total — No Login</h3><p class="hint">Type your name or phone, see your total instantly.</p><input id="findInput" placeholder="Type name or phone..." oninput="findMyTotal()"><div id="findResult" style="margin-top:8px"><small style="color:#64748b">Your total will show here.</small></div></div>
+<div class="announce"><b>Next Meeting</b><p id="landingMeetingText">Not set yet — check announcement below.</p><p><b id="landingCountdown" style="color:#0f7a4d">—</b></p><p id="landingAnnouncePreview" style="font-size:13px"></p></div>
 <button type="button" class="btn-blue" onclick="enterAsMember()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> View Savings <small style="color:white">View everything - Cannot edit</small></button>
-<button type="button" class="btn-dark" onclick="document.getElementById('hiddenAdmin').classList.remove('hidden');document.getElementById('hiddenAdmin').scrollIntoView()" style="margin-top:10px">Admin Login</button>
-<div class="visual-row"><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Save</b><small>Any day, any time</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM9 7h6M9 11h6"/></svg><b>Proof</b><small>Receipt kept</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 20 12 16.5 6.5 20 8 13.5 3 9l6.5-.5z"/></svg><b>Grow</b><small>Together</small></div></div>
-<div class="info-grid"><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg><b>How it works</b><p>1. Admin adds your saving<br>2. Receipt photo is saved<br>3. You see your total live</p></div><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Safe & Transparent</b><p>Every member sees every total. No hidden edits. Only Admin can add.</p></div></div>
+<button type="button" class="btn-dark" onclick="document.getElementById('hiddenAdmin').classList.remove('hidden');document.getElementById('hiddenAdmin').scrollIntoView()" style="margin-top:0">Admin Login</button>
+<div class="visual-row" style="margin-top:0"><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Save</b><small>Any day, any time</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM9 7h6M9 11h6"/></svg><b>Proof</b><small>Receipt kept</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 20 12 16.5 6.5 20 8 13.5 3 9l6.5-.5z"/></svg><b>Grow</b><small>Together</small></div></div>
+<div class="card"><h3 style="margin:0">Latest Activity</h3><div id="landingActivity"><p class="center-note">No activity yet.</p></div></div>
+<div class="card"><h3 style="margin:0">Top 3 Savers</h3><div id="landingTop3"></div><p class="center-note">Eco preview: Seedling to Forest. Save more, grow your level.</p></div>
+<div class="card"><h3 style="margin:0">Grow The Group</h3><div class="flex"><button type="button" class="btn-green" onclick="shareWhatsApp()">Share Group On WhatsApp</button><button type="button" class="btn-blue" onclick="referMember()">Refer A Member</button></div><p class="center-note">Rules: Minimum 1,000 UGX • Receipt = Proof • Admin only edits</p></div>
+<div class="info-grid" style="margin:0"><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg><b>How it works</b><p>1. Admin adds your saving<br>2. Receipt photo is saved<br>3. You see your total live</p></div><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Safe & Transparent</b><p>Every member sees every total. No hidden edits. Only Admin can add.</p></div></div>
+<div class="card"><h3 style="margin:0">Members Say</h3><p><b>Amina K.</b> — "I can see my total anytime. I trust the group now."</p><p><b>John M.</b> — "Receipt photo is my proof. No arguments."</p><p><b>Sarah N.</b> — "Small savings every week are now big money."</p><h3>Quick Questions</h3><p><b>Can I withdraw?</b> Ask Admin, your total is on Dashboard.<br><b>What if I lose receipt?</b> Your photo in the app is your backup.<br><b>Who can edit?</b> Admin only, to keep it safe.</p><p class="center-note">Works offline, syncs when back online. Add to Home Screen for app feel.</p></div>
+</div>
 <p class="footer-note">Savings Accounts • Nakawuka Ssakabusolo</p>
 <div id="hiddenAdmin" class="hidden admin-box"><p><b>Admin</b></p><input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off"><button type="button" class="btn-green" onclick="login()">Login as Admin</button>
 <div id="adminPassBox" style="margin-top:10px;border-top:1px dashed #ccc;padding-top:10px"><p><b>Change Admin Password</b></p><input id="newPassInput" type="password" placeholder="New Admin Password"><button type="button" class="btn-dark" onclick="changeAdminPass()">Change Password</button></div>
@@ -88,9 +100,52 @@
 <button type="button" class="btn-red" onclick="logout()">Logout / Back</button><br><br></div>
 <input type="file" id="receiptPicker" accept="image/*" class="hidden"><input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="profileModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeProfile()">✕</button><h3 id="profileName"></h3><p id="profilePhone"></p><b id="profileTotal"></b><div id="profileBadge"></div><div id="profileHistory"></div><div id="profileShots"></div><button type="button" class="btn-green" id="profileStatementBtn">Download My Statement (PDF)</button></div></div>
-<div id="receiptModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeReceipt()">✕</button><div id="receiptContent"></div></div></div>
-<div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
+<div id="receiptModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeReceipt()">✕</button><div id="receiptContent"></div></div></div><div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
 <script src="js/app.js"></script>
+<script>
+// === LANDING NUMBERS - fills landing from same data ===
+function updateLanding(){
+  try{
+    if(typeof data === 'undefined') return;
+    var grand = 0, per = {}, todayStr = '';
+    try{ var n = new Date(); todayStr = n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }catch(e){}
+    var today = 0;
+    data.forEach(function(r){ if(!r) return; var a = Number(r.amount)||0; grand += a; if(r.name) per[r.name] = (per[r.name]||0)+a; if(r.date===todayStr) today += a; });
+    if(document.getElementById('landingTotal')) document.getElementById('landingTotal').innerText = grand.toLocaleString()+' UGX';
+    if(document.getElementById('landingMembers')) document.getElementById('landingMembers').innerText = Object.keys(per).length;
+    if(document.getElementById('landingToday')) document.getElementById('landingToday').innerText = today.toLocaleString()+' UGX';
+    if(typeof goals !== 'undefined' && goals[0]){
+      var pct = Math.min(100, Math.round(grand/goals[0].target*100));
+      if(document.getElementById('landingGoalBar')) document.getElementById('landingGoalBar').style.width = pct+'%';
+      if(document.getElementById('landingGoalText')) document.getElementById('landingGoalText').innerText = goals[0].title+': '+grand.toLocaleString()+' / '+Number(goals[0].target).toLocaleString()+' UGX ('+pct+'%)';
+    }
+    if(document.getElementById('landingMeetingText')) document.getElementById('landingMeetingText').innerText = (typeof meetingDate !== 'undefined' && meetingDate) ? meetingDate : 'Not set yet';
+    if(document.getElementById('landingCountdown') && typeof meetingDate !== 'undefined' && meetingDate){
+      var diff = Math.ceil((new Date(meetingDate) - new Date())/(1000*60*60*24));
+      document.getElementById('landingCountdown').innerText = diff >= 0 ? diff+' days to meeting' : 'Meeting day passed';
+    }
+    if(document.getElementById('landingAnnouncePreview') && typeof announcements !== 'undefined') document.getElementById('landingAnnouncePreview').innerText = announcements || '';
+    var sorted = Object.keys(per).sort(function(a,b){ return per[b]-per[a]; });
+    if(document.getElementById('landingTop3')) document.getElementById('landingTop3').innerHTML = sorted.slice(0,3).map(function(nm,i){ return '<p>'+(i+1)+'. '+nm+' — '+per[nm].toLocaleString()+' UGX</p>'; }).join('') || '<p class="center-note">No savers yet.</p>';
+    if(document.getElementById('landingActivity')) document.getElementById('landingActivity').innerHTML = data.slice(-3).reverse().map(function(r){ return '<p>'+r.name+' saved '+(Number(r.amount)||0).toLocaleString()+' UGX • '+r.date+'</p>'; }).join('') || '<p class="center-note">No activity yet.</p>';
+  }catch(e){}
+}
+function findMyTotal(){
+  try{
+    var q = (document.getElementById('findInput').value||'').toLowerCase().trim();
+    var box = document.getElementById('findResult'); if(!q){ box.innerHTML='<small style="color:#64748b">Your total will show here.</small>'; return; }
+    var total = 0, found = null, count = 0;
+    data.forEach(function(r){ if(!r||!r.name) return; if(r.name.toLowerCase().includes(q) || String(r.phone||'').includes(q)){ total += Number(r.amount)||0; found = r.name; count++; } });
+    box.innerHTML = found ? '<b>'+found+'</b><br><b style="color:#0f7a4d">'+total.toLocaleString()+' UGX</b> • '+count+' deposits' : '<small>No member found. Check spelling or phone.</small>';
+  }catch(e){}
+}
+function referMember(){
+  var txt = 'Join Nakawuka Ssakabusolo Savings! Save from 1,000 UGX, receipt = proof. See totals live: https://hwylhuzail.github.io/saving-accounts/';
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+setTimeout(updateLanding, 800);
+setInterval(updateLanding, 5000);
+</script>
 <script>
 // === FIX: Add New Saving button - backup if app.js failed to load ===
 window.openAddForm = function(){
