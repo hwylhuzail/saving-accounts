@@ -15,6 +15,8 @@ img.thumb{width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px 
 .hidden{display:none!important}.flex{display:flex;gap:8px}.flex button{flex:1}small{color:var(--muted)}
 .action-btn{width:auto!important;padding:7px 10px!important;font-size:12px!important;margin:2px 0!important;white-space:nowrap}
 .add-money-btn{width:auto!important;padding:9px 12px!important;font-size:12px!important;margin:0!important;background:var(--green2);color:#fff;border-radius:8px;white-space:nowrap}.add-shot-btn{width:auto!important;padding:9px 12px!important;font-size:12px!important;margin:0!important;background:var(--orange);color:#fff;border-radius:8px;white-space:nowrap}
+/* FIX: Delete Member button must always be visible for Admin */
+.delete-member-btn,.action-btn.btn-red{width:auto!important;padding:9px 12px!important;font-size:12px!important;margin:0!important;background:var(--red)!important;color:#fff!important;border-radius:8px!important;white-space:nowrap!important;display:inline-flex!important;align-items:center;justify-content:center}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700}.badge-admin{background:#dcfce7;color:#166534}.badge-member{background:#dbeafe;color:#1e40af}.offline-badge{font-size:11px;background:#1e293b;color:#fff;padding:5px 9px;border-radius:20px;white-space:nowrap}
 .shot-wrap{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}.shot-item{position:relative;display:block;width:100%!important;aspect-ratio:3/4;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #ddd}img.sshot{width:100%!important;height:100%!important;object-fit:cover!important;margin:0!important;display:block;cursor:pointer}.shot-item small{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.65);color:#fff!important;font-size:9px;padding:3px;text-align:center}.shot-del{position:absolute;top:3px;right:3px;background:var(--red);color:#fff;border:none;border-radius:6px;width:auto!important;height:auto!important;min-width:0!important;padding:4px 7px!important;margin:0!important;font-size:11px!important;font-weight:700!important;z-index:3;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 #imgViewer{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:9999;padding:15px}#imgViewer.open{display:flex}#imgViewer img{max-width:92%!important;max-height:82%!important;object-fit:contain!important;border-radius:12px;background:#fff}#imgViewer button{position:absolute;top:15px;right:15px;width:42px!important;height:42px!important;background:var(--red);color:#fff;border-radius:50%;font-size:20px;padding:0}
@@ -27,9 +29,8 @@ img.thumb{width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px 
 .announce{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:13px;margin:12px}.announce b{color:#92400e}.announce p{margin:6px 0 0;font-size:13px;line-height:1.5}
 .leader{margin:12px}.leader-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);padding:10px 12px;border-radius:12px;margin-bottom:8px}.leader-row .rank{width:30px;height:30px;border-radius:50%;background:#0f3d2e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0}.leader-row .rank.gold{background:#f59e0b}.leader-row .l-info{flex:1}.leader-row .l-info b{display:block}.leader-row .bar{height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:5px}.leader-row .bar i{display:block;height:100%;background:var(--green2)}
 #errBox{display:none;background:#fee2e2;color:#991b1b;padding:10px;margin:12px;border-radius:10px;font-size:13px;white-space:pre-wrap}
-@media(max-width:480px){.person-row{flex-direction:column}.person-row>div:last-child{width:100%;display:flex;gap:6px}.add-money-btn,.add-shot-btn{flex:1;text-align:center}.info-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.person-row{flex-direction:column}.person-row>div:last-child{width:100%;display:flex;gap:6px;flex-wrap:wrap}.add-money-btn,.add-shot-btn,.delete-member-btn,.action-btn{flex:1;text-align:center}.info-grid{grid-template-columns:1fr}}
 @media(min-width:700px){.shot-wrap{grid-template-columns:repeat(4,1fr)!important}}
-/* === NEW FOR 2,3,4 === */
 body.dark{background:#0f172a;color:#e2e8f0}
 body.dark .card,body.dark .info-card,body.dark .stat-card,body.dark .leader-row{background:#1e293b;color:#e2e8f0;border-color:#334155}
 body.dark input,body.dark select{background:#0f172a;color:#fff;border-color:#334155}
@@ -44,3 +45,25 @@ select{width:100%;padding:12px;margin:6px 0;border:1.5px solid var(--line);borde
 .feed-item .f-amt{margin-left:auto;font-weight:800;color:var(--green)}
 .badge-gold{background:#fef3c7;color:#92400e;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block;margin:2px}
 .badge-silver{background:#e2e8f0;color:#334155;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block;margin:2px}
+/* === ECO RANGE RESPONSIVE + PICS === */
+.eco-wrap{margin:12px;background:#f0fdf4;border:2px solid #bbf7d0;border-radius:18px;padding:14px}
+.eco-banner{width:100%;height:150px;object-fit:cover;border-radius:14px;display:block}
+.eco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.eco-card{background:#fff;border-radius:16px;padding:10px;text-align:center;border:1px solid #dcfce7;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.eco-card img{width:100%;height:110px;object-fit:cover;border-radius:12px;display:block}
+.eco-card b{display:block;margin:6px 0 2px}
+.eco-card small{color:var(--muted)}
+/* FIX: Add Form must show when Admin opens it */
+#sec-add{display:block}
+#sec-add.hidden{display:none!important}
+#addFormCard{display:block}
+#addFormCard.hidden{display:none!important}
+#addFormCard input,#addFormCard label{display:block}
+/* FIX: Pro grid + stats wrap on phone, no sideways scroll */
+.pro-grid{display:flex;gap:10px;margin:10px 12px 0;flex-wrap:wrap}
+.pro-grid .stat-card{flex:1;min-width:110px}
+.stats-row{flex-wrap:wrap}
+@media(max-width:900px){.eco-grid{grid-template-columns:repeat(2,1fr)}.eco-banner{height:130px}.stats-row{flex-wrap:wrap}.stat-card{min-width:120px}}
+@media(max-width:480px){.eco-grid{grid-template-columns:1fr}.eco-banner{height:120px}.eco-wrap{margin:8px;padding:10px}.eco-card img{height:140px}.pro-grid .stat-card{min-width:45%}.stats-row .stat-card{min-width:45%}table{display:block;overflow-x:auto;white-space:nowrap}}
+body.dark .eco-wrap{background:#14532d;border-color:#166534}
+body.dark .eco-card{background:#1e293b;border-color:#334155}
