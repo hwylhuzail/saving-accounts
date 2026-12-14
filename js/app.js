@@ -29,7 +29,6 @@ async function deleteFromStorage(url){
     console.log('Storage delete:', fileName, del.error || 'OK');
   }catch(e){ console.log('Storage delete failed', e.message); }
 }
-// FIX: Never show red Script error box to members. Errors go to console only.
 window.onerror = function(){ return true; };
 window.addEventListener('error', function(e){ if(e && e.message && String(e.message).indexOf('Script error') !== -1){ e.preventDefault(); return true; } }, true);
 window.addEventListener('unhandledrejection', function(e){ e.preventDefault(); });
@@ -73,6 +72,7 @@ function localDateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padS
 function ecoLevelFor(total){ if(total>=500000) return 'Forest'; if(total>=200000) return 'Tree'; if(total>=50000) return 'Sprout'; return 'Seedling'; }
 
 let isSyncing=false;
+setInterval(function(){ isSyncing=false; }, 10000);
 async function saveAll(){
   try{localStorage.setItem('savingsAccounts',JSON.stringify(data));localStorage.setItem('savingsPersonShots',JSON.stringify(personShots));localStorage.setItem('savingsGoals',JSON.stringify(goals));localStorage.setItem('auditLogs',JSON.stringify(auditLogs))}catch(e){alert('Storage full! Photo too big.')}
   if(!supabaseClient || isSyncing) return;
@@ -96,7 +96,12 @@ async function saveAll(){
     if(up.error) console.log('app_state save failed',up.error.message);
     else console.log('Saved everything to Supabase');
   }catch(e){console.log('Cloud sync failed, local kept',e.message)}
+  finally{ isSyncing=false; }
+}
+async function forcePushToSupabase(){
   isSyncing=false;
+  await saveAll();
+  alert('Pushed to Supabase. Check app_state in 10 seconds.');
 }
 async function loadFromCloud(){
   if(!supabaseClient){show();return;}
@@ -124,15 +129,18 @@ async function loadFromCloud(){
     let s=await supabaseClient.from('app_state').select('data').eq('id',1).single();
     if(s.data && s.data.data){
       let st=s.data.data;
-      if(st.personShots) personShots=st.personShots;
-      if(st.goals) goals=st.goals;
-      if(st.announcements!==undefined) announcements=st.announcements;
-      if(st.meetingDate!==undefined) meetingDate=st.meetingDate;
-      if(st.auditLogs) auditLogs=st.auditLogs;
+      if(st.personShots && Object.keys(st.personShots).length) personShots=st.personShots;
+      if(st.goals && st.goals.length) goals=st.goals;
+      if(st.announcements!==undefined && st.announcements) announcements=st.announcements;
+      if(st.meetingDate!==undefined && st.meetingDate) meetingDate=st.meetingDate;
+      if(st.auditLogs && st.auditLogs.length) auditLogs=st.auditLogs;
       if(st.adminPass){ ADMIN_PASS=st.adminPass; try{localStorage.setItem('adminPass',ADMIN_PASS);}catch(e){} }
       try{localStorage.setItem('savingsPersonShots',JSON.stringify(personShots));localStorage.setItem('savingsGoals',JSON.stringify(goals));localStorage.setItem('announceText',announcements);localStorage.setItem('meetingDate',meetingDate);localStorage.setItem('auditLogs',JSON.stringify(auditLogs));}catch(e){}
     }
-    if(cloud.length===0 && data.length>0){ await saveAll(); }
+    if(cloud.length===0 && data.length>0){
+      isSyncing=false;
+      await saveAll();
+    }
   }catch(e){console.log('Load cloud error, using local',e.message)}
   show();
 }
@@ -426,7 +434,6 @@ function downloadCSV(){
   let csv='Name,MemberID,Phone,Money Saved,Date,Ref,Status\n'+data.map(r=>{if(!r)return '';return '"'+String(r.name||'').replace(/"/g,'""')+'","'+(r.memberId||memberIdFor(r.name))+'","'+String(r.phone||'').replace(/"/g,'""')+'",'+(Number(r.amount)||0)+','+(r.date||'')+',"'+(r.ref||'')+'","'+(r.status||'verified')+'"'}).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Savings_Accounts.csv';a.click()
 }
-// SECURITY: No secret link auto-login.
 try{loadFromCloud();}catch(e){ console.log('Start error:', e.message); }
 // === END PART 4 ===
 
