@@ -31,7 +31,6 @@ async function deleteFromStorage(url){
 window.onerror=function(m,s,l,c){var b=document.getElementById('errBox');if(b){b.style.display='block';b.textContent='Error: '+m+' (line '+l+')';}return false;};
 function el(id){return document.getElementById(id)}
 let ADMIN_PASS=localStorage.getItem('adminPass')||"1234";
-// SECURITY FIX: SECRET_LINK_KEY REMOVED. No more ?admin=uzair2026 bypass.
 let data=[];let personShots={};let announcements=localStorage.getItem('announceText')||'';let meetingDate=localStorage.getItem('meetingDate')||'';
 let auditLogs=[];let goals=[];
 try{data=JSON.parse(localStorage.getItem('savingsAccounts')||'[]');if(!Array.isArray(data))data=[]}catch(e){data=[]}
@@ -41,7 +40,6 @@ try{goals=JSON.parse(localStorage.getItem('savingsGoals')||'[]');if(!Array.isArr
 let editingIndex=-1,receiptForIndex=-1,shotForPerson='',isAdmin=false,currentProfile='';
 try{if(el('date'))el('date').valueAsDate=new Date();}catch(e){}
 
-// === PRO HELPERS: Member ID, Ref, Audit, Goals ===
 function memberIdFor(name){
   let names=[]; data.forEach(r=>{if(r&&r.name&&!names.includes(r.name))names.push(r.name)});
   for(let k in personShots){if(!names.includes(k))names.push(k)}
@@ -67,10 +65,9 @@ function toggleTheme(){ document.body.classList.toggle('dark'); try{localStorage
 try{ if(localStorage.getItem('proTheme')==='dark') document.body.classList.add('dark'); }catch(e){}
 function toggleDark(){ toggleTheme(); }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-// FIX: Local Kampala date, not UTC. toISOString gave yesterday for Today.
 function localDateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ecoLevelFor(total){ if(total>=500000) return 'Forest'; if(total>=200000) return 'Tree'; if(total>=50000) return 'Sprout'; return 'Seedling'; }
 
-// === SAVE ALL - Local + Cloud, NO LOSS ===
 let isSyncing=false;
 async function saveAll(){
   try{localStorage.setItem('savingsAccounts',JSON.stringify(data));localStorage.setItem('savingsPersonShots',JSON.stringify(personShots));localStorage.setItem('savingsGoals',JSON.stringify(goals));localStorage.setItem('auditLogs',JSON.stringify(auditLogs))}catch(e){alert('Storage full! Photo too big.')}
@@ -148,6 +145,25 @@ function goTo(n){
   if(!t){ if(n==='transactions') {let x=el('sec-records'); if(x)x.classList.remove('hidden');} if(n==='reports'||n==='receipts'||n==='goals') {let x=el('sec-downloads'); if(x)x.classList.remove('hidden');} }
   if(el('sideMenu')&&el('sideMenu').classList.contains('open'))toggleMenu();window.scrollTo({top:0,behavior:'smooth'})
 }
+function openAddForm(){
+  if(!isAdmin) return alert('Admin only. Login as Admin first to add savings.');
+  ['dashboard','add','members','records','downloads','about','transactions','receipts','goals','reports','announcements','settings'].forEach(s=>{let e=el('sec-'+s); if(e) e.classList.add('hidden')});
+  let sec=el('sec-add'); if(sec) sec.classList.remove('hidden');
+  let card=el('addFormCard'); if(card) card.classList.remove('hidden');
+  let head=el('actionHead'); if(head) head.classList.remove('hidden');
+  if(el('formTitle')) el('formTitle').innerText='Add New Saving';
+  if(el('saveBtn')) el('saveBtn').innerText='Save Record';
+  editingIndex=-1;
+  if(el('name')) el('name').value='';
+  if(el('phone')) el('phone').value='';
+  if(el('amount')) el('amount').value='';
+  if(el('photo')) el('photo').value='';
+  try{ if(el('date')) el('date').valueAsDate=new Date(); }catch(e){}
+  if(el('cancelEditBtn')) el('cancelEditBtn').classList.add('hidden');
+  if(el('sideMenu')&&el('sideMenu').classList.contains('open')) toggleMenu();
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(()=>{ if(el('name')) el('name').focus(); },200);
+}
 function switchLogin(mode,btn){ document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active'); if(el('memberLogin'))el('memberLogin').classList.toggle('hidden',mode!=='member'); if(el('adminLogin'))el('adminLogin').classList.toggle('hidden',mode!=='admin'); }
 function loginAsMember(){ let n=el('memberName')?el('memberName').value.trim():''; enterAsMember(); if(n){ currentProfile=n; setTimeout(()=>{try{openProfile(n)}catch(e){}},300); } }
 function loginAsAdmin(){ let em=el('adminEmail')?el('adminEmail').value.trim():''; let pw=el('adminPassInput')?el('adminPassInput').value:el('passInput')?el('passInput').value:''; if(em && supabaseClient){ supabaseClient.auth.signInWithPassword({email:em,password:pw}).then(res=>{ if(res.error) alert('Admin login failed: '+res.error.message); else { isAdmin=true; afterAdminLogin(); } }); } else { if(pw===ADMIN_PASS){ isAdmin=true; afterAdminLogin(); } else alert('Wrong password!'); } }
@@ -157,7 +173,7 @@ function enterAsGuest(){ enterAsMember(); }
 function login(){if(el('passInput')&&el('passInput').value===ADMIN_PASS){isAdmin=true;afterAdminLogin();}else alert('Wrong password!')}
 async function logout(){ try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){} if(el('main'))el('main').classList.add('hidden'); if(el('loginScreen'))el('loginScreen').classList.remove('hidden'); if(el('passInput'))el('passInput').value=''; if(el('sideMenu')&&el('sideMenu').classList.contains('open'))toggleMenu(); isAdmin=false; }
 // === END PART 1 ===
-// === PART 2 - RECORDS + MEMBERS + DELETE ===
+// === PART 2 - RECORDS + MEMBERS + DELETE MEMBER ===
 function saveRecord(){
   if(!isAdmin)return alert('Members cannot add.');
   let name=el('name').value.trim(),phone=el('phone').value.trim(),amount=Number(el('amount').value),date=el('date').value;
@@ -194,7 +210,7 @@ function registerMember(){
   saveAll(); show(); toast('Member registered: '+n+' '+memberIdFor(n));
   if(el('newMemberName'))el('newMemberName').value=''; if(el('newMemberPhone'))el('newMemberPhone').value='';
 }
-function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot add.');cancelEdit();el('name').value=name;el('phone').value=phone;el('amount').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add Money to: '+name;el('saveBtn').innerText='Add Money to '+name;goTo('add')}
+function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot add.');cancelEdit();el('name').value=name;el('phone').value=phone;el('amount').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add Money to: '+name;el('saveBtn').innerText='Add Money to '+name;openAddForm();el('name').value=name;el('phone').value=phone;el('formTitle').innerText='Add Money to: '+name;el('saveBtn').innerText='Add Money to '+name;}
 function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;el('personShotPicker').click()}
 if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:localDateStr(new Date()),photo:url,amount:''});await saveAll();show();alert('Screenshot added for '+shotForPerson+' - saved to Supabase!');shotForPerson='';p.value=''})});
 async function deletePersonShot(name,idx){
@@ -212,7 +228,7 @@ async function deletePersonShot(name,idx){
   if(rec){ if(rec.photo) await deleteFromStorage(rec.photo); let dataIdx = data.indexOf(rec); if(dataIdx>=0) data[dataIdx].photo=''; if(personShots[name]) personShots[name] = personShots[name].filter(s=>s.photo!==rec.photo); addAudit('delete_shot',rec,null); await saveAll(); show(); if(currentProfile===name) openProfile(name); alert('Deleted from site + Supabase'); return; }
   alert('Screenshot not found - refresh and try again');
 }
-function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');goTo('add')}
+function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];openAddForm();el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');}
 function cancelEdit(){editingIndex=-1;if(el('name'))el('name').value='';if(el('phone'))el('phone').value='';if(el('amount'))el('amount').value='';if(el('photo'))el('photo').value='';try{el('date').valueAsDate=new Date();}catch(e){}if(el('formTitle'))el('formTitle').innerText='Add New Saving';if(el('saveBtn'))el('saveBtn').innerText='Save Record';if(el('cancelEditBtn'))el('cancelEditBtn').classList.add('hidden')}
 function addReceiptLater(i){if(!isAdmin)return alert('Members cannot add.');receiptForIndex=i;el('receiptPicker').click()}
 if(el('restorePicker'))el('restorePicker').addEventListener('change',function(){let f=this.files[0];if(!f)return;let r=new FileReader();r.onload=async e=>{try{let o=JSON.parse(e.target.result);if(o.data)data=o.data;if(o.personShots)personShots=o.personShots;if(o.goals)goals=o.goals;if(o.auditLogs)auditLogs=o.auditLogs;if(o.announcements){announcements=o.announcements;localStorage.setItem('announceText',announcements)}if(o.meetingDate){meetingDate=o.meetingDate;localStorage.setItem('meetingDate',meetingDate)}await saveAll();show();alert('Backup restored!')}catch(err){alert('Invalid backup file')}};r.readAsText(f);this.value=''});
@@ -239,12 +255,11 @@ async function deleteMember(name){
 }
 function compressAllOldScreenshots(){if(!confirm('Compress all old screenshots? Money will NOT be deleted.'))return;let tasks=[];data.forEach((r,i)=>{if(r.photo)tasks.push({type:'data',i})});for(let n in personShots)personShots[n].forEach((s,idx)=>{if(s.photo)tasks.push({type:'shot',name:n,idx})});if(!tasks.length)return alert('No screenshots to compress.');let done=0;tasks.forEach(t=>{let src=t.type==='data'?data[t.i].photo:personShots[t.name][t.idx].photo;compressDataURL(src,c=>{if(t.type==='data')data[t.i].photo=c;else personShots[t.name][t.idx].photo=c;done++;if(done===tasks.length){saveAll();show();alert('Done! Compressed '+done)}})})}
 // === END PART 2 ===
-// === PART 3 - RECEIPTS + PROFILE + DASHBOARD CHART + SHOW ===
-// === PRO RECEIPT ===
+// === PART 3 - RECEIPTS + PROFILE + DELETE MEMBER BUTTON + DASHBOARD ===
 function openReceipt(i){
   let r=data[i]; if(!r) return;
   let html='<div style="text-align:center"><div class="logo" style="margin:0 auto">NS</div><h2>Nakawuka Ssakabusolo</h2><p>Save today, shine tomorrow</p><hr>';
-  html+='<p><b>Receipt No:</b> '+(r.ref||'—')+'</p><p><b>Member:</b> '+esc(r.name)+' ('+(r.memberId||memberIdFor(r.name))+')</p><p><b>Phone:</b> '+esc(r.phone)+'</p><p><b>Amount:</b> '+(Number(r.amount)||0).toLocaleString()+' UGX</p><p><b>Date:</b> '+esc(r.date)+'</p><p><b>Status:</b> '+(r.status||'verified')+'</p>';
+  html+='<p><b>Receipt No:</b> '+(r.ref||'—')+'</p><p><b>Member:</b> '+esc(r.name)+' ('+(r.memberId||memberIdFor(r.name))+')</p><p><b>Phone:</b> '+esc(r.phone)+'</p><p><b>Amount:</b> '+(Number(r.amount)||0).toLocaleString()+' UGX</p><p><b>Date:</b> '+esc(r.date)+'</p><p><b>Status:</b> '+(r.status||'verified')+'</p><p><b>Eco Level:</b> '+ecoLevelFor(Number(r.amount)||0)+'</p>';
   html+='<div id="qrBox" style="display:flex;justify-content:center;margin:10px 0"></div>';
   html+='<button class="btn-green" onclick="window.print()">Print Receipt</button> <button class="btn-dark" onclick="shareReceipt('+i+')">Share on WhatsApp</button> <button class="btn-dark" onclick="closeReceipt()">Close</button></div>';
   let m=el('receiptModal'); if(m){ m.classList.remove('hidden'); let c=el('receiptContent'); if(c) c.innerHTML=html; }
@@ -257,11 +272,11 @@ function openProfile(name){
   currentProfile=name;let total=0;let phone='';data.forEach(r=>{if(r.name===name){total+=(Number(r.amount)||0);phone=r.phone}});
   let hist=data.filter(r=>r.name===name);let shots=personShots[name]||[];
   if(el('profileName'))el('profileName').innerText=name+' ('+memberIdFor(name)+')';
-  if(el('profilePhone'))el('profilePhone').innerText=phone+' | Joined: '+(hist.length?hist[0].date:'—');
-  if(el('profileTotal'))el('profileTotal').innerText='Total: '+total.toLocaleString()+' UGX | Deposits: '+hist.length;
+  if(el('profilePhone'))el('profilePhone').innerText=phone+' | Joined: '+(hist.length?hist[0].date:'—')+' | Eco: '+ecoLevelFor(total);
+  if(el('profileTotal'))el('profileTotal').innerText='Total: '+total.toLocaleString()+' UGX | Deposits: '+hist.length+' | Eco: '+ecoLevelFor(total);
   let badge='';if(total>=500000)badge='<span class="badge-gold">GOLD SAVER - 500k+</span>';else if(total>=200000)badge='<span class="badge-silver">SILVER SAVER - 200k+</span>';else if(total>=50000)badge='<span class="badge-gold">RISING SAVER</span>';
   if(el('profileBadge'))el('profileBadge').innerHTML=badge;
-  if(el('profileHistory'))el('profileHistory').innerHTML='<h4>History ('+hist.length+')</h4>'+hist.map((r,idx)=>'<p>'+esc(r.date)+' - '+(Number(r.amount)||0).toLocaleString()+' UGX | Ref: '+(r.ref||'—')+' <button class="action-btn btn-blue" onclick="openReceipt('+data.indexOf(r)+')">Receipt</button></p>').join('');
+  if(el('profileHistory'))el('profileHistory').innerHTML='<h4>History ('+hist.length+')</h4>'+hist.map((r,idx)=>'<p>'+esc(r.date)+' - '+(Number(r.amount)||0).toLocaleString()+' UGX | Ref: '+(r.ref||'—')+' <button class="action-btn btn-blue" onclick="openReceipt('+data.indexOf(r)+')">Receipt</button></p>').join('')+(isAdmin?'<br><button type="button" class="action-btn btn-red" onclick="deleteMember(\''+esc(name)+'\')" style="background:#ff4444;color:white;padding:10px 14px;border-radius:10px;border:none;">Delete Member</button>':'');
   if(el('profileShots'))el('profileShots').innerHTML='<h4>Screenshots ('+shots.length+')</h4><div class="shot-wrap">'+shots.map((s,si)=>{let del=isAdmin?'<button type="button" class="shot-del" data-act="del-shot" data-name="'+esc(name)+'" data-idx="'+si+'">x Delete</button>':'';return '<span class="shot-item"><img class="sshot" src="'+esc(s.photo)+'" data-act="view-shot" data-name="'+esc(name)+'" data-idx="'+si+'">'+del+'<br><small>'+esc(s.date||'')+'</small></span>'}).join('')+'</div>';
   if(el('profileModal'))el('profileModal').classList.remove('hidden');
   let stBtn=el('profileStatementBtn'); if(stBtn) stBtn.onclick=()=>downloadMemberStatement(name);
@@ -275,7 +290,8 @@ function buildPerPersonHTML(){
       let shots=personShots[k]||[];if(!shots.length){shots=data.filter(r=>r&&r.name===k&&r.photo).map(r=>({date:r.date,photo:r.photo,amount:r.amount}))}
       let shotsHtml='';if(shots.length){let items=shots.map((s,si)=>{let del=isAdmin?'<button type="button" class="shot-del" data-act="del-shot" data-name="'+esc(k)+'" data-idx="'+si+'">x Delete</button>':'';return '<span class="shot-item"><img class="sshot" src="'+esc(s.photo)+'" alt="receipt" data-act="view-shot" data-name="'+esc(k)+'" data-idx="'+si+'">'+del+'<br><small>'+esc(s.date||'')+'</small></span>'}).join('');shotsHtml='<div><small>Screenshots ('+shots.length+')</small><div class="shot-wrap">'+items+'</div></div>'}else shotsHtml='<small style="color:#999">No screenshots yet</small>';
       let btns='';if(isAdmin)btns='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="add-money-btn" data-act="add-money" data-name="'+esc(k)+'" data-phone="'+esc(perPhone[k]||'')+'">Add Money</button><button type="button" class="add-shot-btn" data-act="add-shot" data-name="'+esc(k)+'">Add Screenshot</button><button type="button" class="action-btn btn-red" data-act="delete-member" data-name="'+esc(k)+'" style="background:#ff4444;color:white;">Delete Member</button><button type="button" class="action-btn btn-blue" data-act="statement" data-name="'+esc(k)+'">Statement</button></div>';
-      html+='<div class="person-total"><div class="person-row"><div class="p-info"><b style="cursor:pointer;text-decoration:underline" data-act="profile" data-name="'+esc(k)+'">'+esc(k)+'</b><br><small>'+memberIdFor(k)+' | '+esc(perPhone[k])+'</small><br><b class="amt">'+(per[k]||0).toLocaleString()+' UGX</b></div>'+btns+'</div>'+shotsHtml+'</div>'
+      else btns='<div><small>Eco Level: '+ecoLevelFor(per[k]||0)+'</small></div>';
+      html+='<div class="person-total"><div class="person-row"><div class="p-info"><b style="cursor:pointer;text-decoration:underline" data-act="profile" data-name="'+esc(k)+'">'+esc(k)+'</b><br><small>'+memberIdFor(k)+' | '+esc(perPhone[k])+' | Eco: '+ecoLevelFor(per[k]||0)+'</small><br><b class="amt">'+(per[k]||0).toLocaleString()+' UGX</b></div>'+btns+'</div>'+shotsHtml+'</div>'
     }
     return html||'<p style="color:#888">No savings yet</p>'
   }catch(e){return '<p>Error: '+esc(e.message)+'</p>'}
@@ -305,7 +321,7 @@ function downloadMemberStatement(name){
   const {jsPDF}=window.jspdf; const doc=new jsPDF();
   let rows=data.filter(r=>r.name===name); let total=rows.reduce((a,b)=>a+(Number(b.amount)||0),0);
   let y=15; doc.setFontSize(16); doc.text('Nakawuka Ssakabusolo - Member Statement',14,y); y+=10; doc.setFontSize(11);
-  doc.text('Member: '+name+' ('+memberIdFor(name)+')',14,y); y+=7; doc.text('Total: '+total.toLocaleString()+' UGX | Deposits: '+rows.length,14,y); y+=10;
+  doc.text('Member: '+name+' ('+memberIdFor(name)+')',14,y); y+=7; doc.text('Total: '+total.toLocaleString()+' UGX | Deposits: '+rows.length+' | Eco: '+ecoLevelFor(total),14,y); y+=10;
   rows.forEach(r=>{ doc.text(r.date+' | '+(Number(r.amount)||0).toLocaleString()+' | Ref: '+(r.ref||''),14,y); y+=7; if(y>270){doc.addPage();y=15} });
   doc.save('Statement_'+name.replace(/\s+/g,'_')+'.pdf');
 }
@@ -337,7 +353,7 @@ function show(){
     let sorted=Object.keys(per).sort((a,b)=>per[b]-per[a]);
     if(el('statTop'))el('statTop').innerText=sorted[0]?sorted[0]+' - '+per[sorted[0]].toLocaleString():'—';
     let lb=el('leaderboard');
-    if(lb){ if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>'; else{ let top10=sorted.slice(0,10); let max=per[top10[0]]||1; lb.innerHTML=top10.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+'</b><small>'+memberIdFor(name)+' | '+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join(''); } }
+    if(lb){ if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>'; else{ let top10=sorted.slice(0,10); let max=per[top10[0]]||1; lb.innerHTML=top10.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+' | Eco: '+ecoLevelFor(per[name])+'</b><small>'+memberIdFor(name)+' | '+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join(''); } }
     let feed=el('activityFeed');
     if(feed){let sortedData=[...data].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);feed.innerHTML=sortedData.length?sortedData.map(r=>'<div class="feed-item"><span>'+esc(r.name)+' ('+memberIdFor(r.name)+')</span><small>'+esc(r.date)+' | '+(r.ref||'')+'</small><span class="f-amt">'+(Number(r.amount)||0).toLocaleString()+' UGX</span></div>').join(''):'<p style="color:#888">No activity yet</p>'}
     let rg=el('receiptGallery'); if(rg){
@@ -395,6 +411,6 @@ function downloadCSV(){
   let csv='Name,MemberID,Phone,Money Saved,Date,Ref,Status\n'+data.map(r=>{if(!r)return '';return '"'+String(r.name||'').replace(/"/g,'""')+'","'+(r.memberId||memberIdFor(r.name))+'","'+String(r.phone||'').replace(/"/g,'""')+'",'+(Number(r.amount)||0)+','+(r.date||'')+',"'+(r.ref||'')+'","'+(r.status||'verified')+'"'}).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Savings_Accounts.csv';a.click()
 }
-// SECURITY: No secret link auto-login. Old code that did ?admin=uzair2026 is removed.
+// SECURITY: No secret link auto-login.
 try{loadFromCloud();}catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Start error: '+e.message}}
 // === END PART 4 ===
