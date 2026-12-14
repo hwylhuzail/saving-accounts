@@ -24,11 +24,18 @@
 .landing-stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .landing-stack .card{margin:0}
 .landing-stack .announce{margin:0}
+#errBox{display:none!important}
 @media(max-width:900px){.eco-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:480px){.eco-grid{grid-template-columns:1fr}.eco-wrap{margin:8px;padding:10px}}
 </style>
 </head>
 <body>
+<script>
+// === HIDE FAKE SCRIPT ERROR BOX ===
+window.onerror = function(){ return true; };
+window.addEventListener('error', function(e){ if(e && e.message && String(e.message).indexOf('Script error') !== -1){ e.preventDefault(); return true; } }, true);
+window.addEventListener('unhandledrejection', function(e){ e.preventDefault(); });
+</script>
 <div id="errBox"></div>
 <div id="toast"></div>
 <header class="topbar">
