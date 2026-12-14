@@ -28,7 +28,10 @@ async function deleteFromStorage(url){
     console.log('Storage delete:', fileName, del.error || 'OK');
   }catch(e){ console.log('Storage delete failed', e.message); }
 }
-window.onerror=function(m,s,l,c){var b=document.getElementById('errBox');if(b){b.style.display='block';b.textContent='Error: '+m+' (line '+l+')';}return false;};
+// FIX: Never show red Script error box to members. Errors go to console only.
+window.onerror = function(){ return true; };
+window.addEventListener('error', function(e){ if(e && e.message && String(e.message).indexOf('Script error') !== -1){ e.preventDefault(); return true; } }, true);
+window.addEventListener('unhandledrejection', function(e){ e.preventDefault(); });
 function el(id){return document.getElementById(id)}
 let ADMIN_PASS=localStorage.getItem('adminPass')||"1234";
 let data=[];let personShots={};let announcements=localStorage.getItem('announceText')||'';let meetingDate=localStorage.getItem('meetingDate')||'';
@@ -359,6 +362,7 @@ function show(){
     // RECEIPT GALLERY DELETED - receipts still show in Members, Profile, and All Records
     if(el('reportSummary')) el('reportSummary').innerHTML='<div class="card"><b>Group Summary</b><br>Total: '+grand.toLocaleString()+' UGX<br>Members: '+Object.keys(per).length+'<br>Today: '+today.toLocaleString()+' | Week: '+week.toLocaleString()+' | Month: '+month.toLocaleString()+' | Year: '+year.toLocaleString()+'<br>Audit entries: '+auditLogs.length+'</div>';
     renderChart();
+    try{ if(typeof updateLanding==='function') updateLanding(); }catch(e){}
     data.forEach((r,i)=>{
       if(!r)return;
       if(!(r.name||'').toLowerCase().includes(q)&&!(r.name||'').toLowerCase().includes(q2)&&!(r.phone||'').includes(q2))return;
@@ -369,7 +373,7 @@ function show(){
       html+='<tr><td>'+thumb+'</td><td><b>'+esc(r.name)+'</b><br><small>'+esc(r.phone)+' | '+(r.memberId||memberIdFor(r.name))+'</small></td><td><b>'+(Number(r.amount)||0).toLocaleString()+'</b></td><td>'+esc(r.date)+'</td><td>'+esc(r.ref||'—')+'</td>'+actions+'</tr>'
     });
     if(el('list'))el('list').innerHTML=html||'<tr><td colspan="6" style="text-align:center">No records found</td></tr>'
-  }catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Show error: '+e.message}}
+  }catch(e){ console.log('Show error:', e.message); }
 }
 // === END PART 3 ===
 // === PART 4 - CLICKS + REPORTS + START ===
@@ -407,5 +411,5 @@ function downloadCSV(){
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Savings_Accounts.csv';a.click()
 }
 // SECURITY: No secret link auto-login.
-try{loadFromCloud();}catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Start error: '+e.message}}
+try{loadFromCloud();}catch(e){ console.log('Start error:', e.message); }
 // === END PART 4 ===
