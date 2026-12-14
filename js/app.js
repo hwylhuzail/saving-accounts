@@ -67,6 +67,8 @@ function toggleTheme(){ document.body.classList.toggle('dark'); try{localStorage
 try{ if(localStorage.getItem('proTheme')==='dark') document.body.classList.add('dark'); }catch(e){}
 function toggleDark(){ toggleTheme(); }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// FIX: Local Kampala date, not UTC. toISOString gave yesterday for Today.
+function localDateStr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
 // === SAVE ALL - Local + Cloud, NO LOSS ===
 let isSyncing=false;
@@ -155,7 +157,7 @@ function enterAsGuest(){ enterAsMember(); }
 function login(){if(el('passInput')&&el('passInput').value===ADMIN_PASS){isAdmin=true;afterAdminLogin();}else alert('Wrong password!')}
 async function logout(){ try{ if(supabaseClient) await supabaseClient.auth.signOut(); }catch(e){} if(el('main'))el('main').classList.add('hidden'); if(el('loginScreen'))el('loginScreen').classList.remove('hidden'); if(el('passInput'))el('passInput').value=''; if(el('sideMenu')&&el('sideMenu').classList.contains('open'))toggleMenu(); isAdmin=false; }
 // === END PART 1 ===
-// === PART 2 - RECORDS + MEMBERS + DELETE + RECEIPTS ===
+// === PART 2 - RECORDS + MEMBERS + DELETE ===
 function saveRecord(){
   if(!isAdmin)return alert('Members cannot add.');
   let name=el('name').value.trim(),phone=el('phone').value.trim(),amount=Number(el('amount').value),date=el('date').value;
@@ -194,7 +196,7 @@ function registerMember(){
 }
 function addMoneyToPerson(name,phone){if(!isAdmin)return alert('Members cannot add.');cancelEdit();el('name').value=name;el('phone').value=phone;el('amount').value='';try{el('date').valueAsDate=new Date();}catch(e){}el('formTitle').innerText='Add Money to: '+name;el('saveBtn').innerText='Add Money to '+name;goTo('add')}
 function addShotForPerson(name){if(!isAdmin)return alert('Members cannot add.');shotForPerson=name;el('personShotPicker').click()}
-if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:new Date().toISOString().slice(0,10),photo:url,amount:''});await saveAll();show();alert('Screenshot added for '+shotForPerson+' - saved to Supabase!');shotForPerson='';p.value=''})});
+if(el('personShotPicker'))el('personShotPicker').addEventListener('change',function(){let file=this.files[0];if(!file||!shotForPerson)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);if(!personShots[shotForPerson])personShots[shotForPerson]=[];personShots[shotForPerson].push({date:localDateStr(new Date()),photo:url,amount:''});await saveAll();show();alert('Screenshot added for '+shotForPerson+' - saved to Supabase!');shotForPerson='';p.value=''})});
 async function deletePersonShot(name,idx){
   if(!isAdmin) return alert('Members cannot delete. Login as Admin first.');
   if(!confirm('Delete this screenshot from site AND Supabase?')) return;
@@ -236,7 +238,8 @@ async function deleteMember(name){
   if(currentProfile===name) closeProfile(); await saveAll(); show(); alert('Member "'+name+'" deleted. All other members are safe.');
 }
 function compressAllOldScreenshots(){if(!confirm('Compress all old screenshots? Money will NOT be deleted.'))return;let tasks=[];data.forEach((r,i)=>{if(r.photo)tasks.push({type:'data',i})});for(let n in personShots)personShots[n].forEach((s,idx)=>{if(s.photo)tasks.push({type:'shot',name:n,idx})});if(!tasks.length)return alert('No screenshots to compress.');let done=0;tasks.forEach(t=>{let src=t.type==='data'?data[t.i].photo:personShots[t.name][t.idx].photo;compressDataURL(src,c=>{if(t.type==='data')data[t.i].photo=c;else personShots[t.name][t.idx].photo=c;done++;if(done===tasks.length){saveAll();show();alert('Done! Compressed '+done)}})})}
-
+// === END PART 2 ===
+// === PART 3 - RECEIPTS + PROFILE + DASHBOARD CHART + SHOW ===
 // === PRO RECEIPT ===
 function openReceipt(i){
   let r=data[i]; if(!r) return;
@@ -277,13 +280,20 @@ function buildPerPersonHTML(){
     return html||'<p style="color:#888">No savings yet</p>'
   }catch(e){return '<p>Error: '+esc(e.message)+'</p>'}
 }
-// === END PART 2 ===
-// === PART 3 - DASHBOARD + CHART + SHOW + REPORTS ===
-// FIXED renderChart - no broken inline chart config
 function renderChart(){
-  let cv=el('growthChart'); if(!cv||!window.Chart) return;
+  let cv=el('growthChart'); if(!cv) return;
   let byMonth={}; data.forEach(r=>{ let m=(r.date||'').slice(0,7); if(!m) return; byMonth[m]=(byMonth[m]||0)+(Number(r.amount)||0); });
   let labels=Object.keys(byMonth).sort(); let vals=labels.map(l=>byMonth[l]);
+  if(!labels.length){ cv.style.display='none'; return; }
+  cv.style.display='block';
+  if(!window.Chart){
+    let parent=cv.parentNode; if(parent && !el('chartFallback')){
+      let d=document.createElement('div'); d.id='chartFallback';
+      d.innerHTML=labels.map((l,i)=>'<p>'+l+' - '+vals[i].toLocaleString()+' UGX</p>').join('');
+      parent.appendChild(d);
+    }
+    return;
+  }
   if(window._growthChart) window._growthChart.destroy();
   let ds={}; ds.label='Monthly UGX'; ds.data=vals; ds.backgroundColor='#16a34a';
   let cfg={}; cfg.type='bar'; cfg.data={}; cfg.data.labels=labels; cfg.data.datasets=[ds];
@@ -302,9 +312,10 @@ function downloadMemberStatement(name){
 function show(){
   try{
     let q=(el('search')&&el('search').value||'').toLowerCase();let q2=(el('search2')&&el('search2').value||'').toLowerCase();let dateFilter=el('dateFilter')?el('dateFilter').value:'all';let minAmt=el('minAmount')&&el('minAmount').value?Number(el('minAmount').value):0;
-    let html='',grand=0,per={}; let todayStr=new Date().toISOString().slice(0,10); let now=new Date();
+    let html='',grand=0,per={}; let now=new Date(); let todayStr=localDateStr(now);
     let today=0,week=0,month=0,year=0;
-    data.forEach(r=>{if(!r)return;let amt=Number(r.amount)||0; grand+=amt; if(r.name)per[r.name]=(per[r.name]||0)+amt; if(r.date===todayStr) today+=amt; let d=new Date(r.date); if(!isNaN(d)){ if((now-d)/(1000*60*60*24)<=7 && (now-d)>=0) week+=amt; if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()) month+=amt; if(d.getFullYear()===now.getFullYear()) year+=amt; }});
+    let weekStart=new Date(now); weekStart.setDate(now.getDate()-((now.getDay()+6)%7)); weekStart.setHours(0,0,0,0);
+    data.forEach(r=>{if(!r)return;let amt=Number(r.amount)||0; grand+=amt; if(r.name)per[r.name]=(per[r.name]||0)+amt; if(r.date===todayStr) today+=amt; let d=new Date((r.date||'')+'T12:00:00'); if(!isNaN(d)){ if(d>=weekStart && d<=now) week+=amt; if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()) month+=amt; if(d.getFullYear()===now.getFullYear()) year+=amt; }});
     let totalShots=0;for(let k in personShots)totalShots+=personShots[k].length;
     if(el('perPerson'))el('perPerson').innerHTML=buildPerPersonHTML();
     let m=el('perPerson2');if(m)m.innerHTML=buildPerPersonHTML();
@@ -324,19 +335,24 @@ function show(){
     if(el('announceList')&&announcements)el('announceList').innerHTML='<div class="card">'+esc(announcements)+'<br><small>Meeting: '+esc(meetingDate||'Not set')+'</small></div>';
     let g=goals[0]; if(g){ let pct=Math.min(100,Math.round(grand/g.target*100)); if(el('goalBar'))el('goalBar').style.width=pct+'%'; if(el('goalText'))el('goalText').innerText=g.title+': '+grand.toLocaleString()+' / '+Number(g.target).toLocaleString()+' UGX ('+pct+'%) | Remaining: '+Math.max(0,g.target-grand).toLocaleString()+' UGX'; if(el('goalsList'))el('goalsList').innerHTML='<div class="card"><b>'+esc(g.title)+'</b><br>'+pct+'% complete</div>'; }
     let sorted=Object.keys(per).sort((a,b)=>per[b]-per[a]);
-    if(el('statTop')&&sorted[0])el('statTop').innerText=sorted[0]+' - '+per[sorted[0]].toLocaleString();
+    if(el('statTop'))el('statTop').innerText=sorted[0]?sorted[0]+' - '+per[sorted[0]].toLocaleString():'—';
     let lb=el('leaderboard');
     if(lb){ if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>'; else{ let top10=sorted.slice(0,10); let max=per[top10[0]]||1; lb.innerHTML=top10.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+'</b><small>'+memberIdFor(name)+' | '+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join(''); } }
     let feed=el('activityFeed');
     if(feed){let sortedData=[...data].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);feed.innerHTML=sortedData.length?sortedData.map(r=>'<div class="feed-item"><span>'+esc(r.name)+' ('+memberIdFor(r.name)+')</span><small>'+esc(r.date)+' | '+(r.ref||'')+'</small><span class="f-amt">'+(Number(r.amount)||0).toLocaleString()+' UGX</span></div>').join(''):'<p style="color:#888">No activity yet</p>'}
-    let rg=el('receiptGallery'); if(rg){ let withPhoto=data.filter(r=>r.photo); rg.innerHTML=withPhoto.length?withPhoto.map(r=>'<div class="card"><img class="thumb" src="'+esc(r.photo)+'" onclick="openViewer(\''+esc(r.photo)+'\')"><br><b>'+esc(r.name)+'</b> - '+(Number(r.amount)||0).toLocaleString()+' UGX<br><small>'+esc(r.date)+' | '+(r.ref||'')+'</small><br><button class="btn-green" onclick="openReceipt('+data.indexOf(r)+')">View Receipt</button></div>').join(''):'<p>No receipts yet</p>'; }
+    let rg=el('receiptGallery'); if(rg){
+      let allShots=[];
+      data.forEach(r=>{ if(r.photo) allShots.push({name:r.name,photo:r.photo,date:r.date,amount:r.amount,ref:r.ref}); });
+      for(let nm in personShots){ (personShots[nm]||[]).forEach(s=>{ if(s.photo && !allShots.some(a=>a.photo===s.photo)) allShots.push({name:nm,photo:s.photo,date:s.date,amount:s.amount,ref:''}); }); }
+      rg.innerHTML=allShots.length?allShots.map((s,idx)=>'<div class="card"><img class="thumb" src="'+s.photo+'" onclick="openViewer(\''+s.photo+'\')"><br><b>'+s.name+'</b> - '+(Number(s.amount)||0).toLocaleString()+' UGX<br><small>'+(s.date||'')+' | '+(s.ref||'')+'</small><br><button class="btn-green" onclick="openReceipt('+data.findIndex(r=>r.photo===s.photo)+')">View Receipt</button></div>').join(''):'<p>No receipts yet</p>';
+    }
     if(el('reportSummary')) el('reportSummary').innerHTML='<div class="card"><b>Group Summary</b><br>Total: '+grand.toLocaleString()+' UGX<br>Members: '+Object.keys(per).length+'<br>Today: '+today.toLocaleString()+' | Week: '+week.toLocaleString()+' | Month: '+month.toLocaleString()+' | Year: '+year.toLocaleString()+'<br>Audit entries: '+auditLogs.length+'</div>';
     renderChart();
     data.forEach((r,i)=>{
       if(!r)return;
       if(!(r.name||'').toLowerCase().includes(q)&&!(r.name||'').toLowerCase().includes(q2)&&!(r.phone||'').includes(q2))return;
       if(minAmt&&(Number(r.amount)||0)<minAmt)return;
-      if(dateFilter!=='all'){let d=new Date(r.date);if(dateFilter==='week'){let diff=(now-d)/(1000*60*60*24);if(diff>7||diff<0)return}if(dateFilter==='month'){if(d.getMonth()!==now.getMonth()||d.getFullYear()!==now.getFullYear())return}if(dateFilter==='lastmonth'){let lm=new Date(now.getFullYear(),now.getMonth()-1,1);if(d.getMonth()!==lm.getMonth()||d.getFullYear()!==lm.getFullYear())return}}
+      if(dateFilter!=='all'){let d=new Date((r.date||'')+'T12:00:00');if(dateFilter==='week'){let diff=(now-d)/(1000*60*60*24);if(diff>7||diff<0)return}if(dateFilter==='month'){if(d.getMonth()!==now.getMonth()||d.getFullYear()!==now.getFullYear())return}if(dateFilter==='lastmonth'){let lm=new Date(now.getFullYear(),now.getMonth()-1,1);if(d.getMonth()!==lm.getMonth()||d.getFullYear()!==lm.getFullYear())return}}
       let actions='';if(isAdmin)actions='<td><button type="button" class="action-btn btn-orange" data-act="add-receipt" data-idx="'+i+'">+ Receipt</button><button type="button" class="action-btn btn-blue" data-act="edit" data-idx="'+i+'">Edit</button><button type="button" class="action-btn btn-red" data-act="delete" data-idx="'+i+'">Delete</button><button type="button" class="action-btn btn-blue" data-act="receipt" data-idx="'+i+'">Receipt</button></td>';
       let thumb='No photo';if(r.photo)thumb='<img class="thumb" src="'+esc(r.photo)+'" alt="receipt" data-act="view-record" data-idx="'+i+'">';
       html+='<tr><td>'+thumb+'</td><td><b>'+esc(r.name)+'</b><br><small>'+esc(r.phone)+' | '+(r.memberId||memberIdFor(r.name))+'</small></td><td><b>'+(Number(r.amount)||0).toLocaleString()+'</b></td><td>'+esc(r.date)+'</td><td>'+esc(r.ref||'—')+'</td>'+actions+'</tr>'
@@ -344,6 +360,8 @@ function show(){
     if(el('list'))el('list').innerHTML=html||'<tr><td colspan="6" style="text-align:center">No records found</td></tr>'
   }catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Show error: '+e.message}}
 }
+// === END PART 3 ===
+// === PART 4 - CLICKS + REPORTS + START ===
 document.addEventListener('click',e=>{
   let b=e.target.closest('[data-act]'); if(!b) return;
   if(b.dataset.act==='del-shot'){ e.stopPropagation(); e.preventDefault(); deletePersonShot(b.dataset.name||'', Number(b.dataset.idx)); return; }
@@ -379,3 +397,4 @@ function downloadCSV(){
 }
 // SECURITY: No secret link auto-login. Old code that did ?admin=uzair2026 is removed.
 try{loadFromCloud();}catch(e){let b=el('errBox');if(b){b.style.display='block';b.textContent='Start error: '+e.message}}
+// === END PART 4 ===
