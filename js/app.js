@@ -1,5 +1,6 @@
 // === PRO UPGRADE - NAKAWUKA SSAKABUSOLO - PRESERVE ALL + ADD PRO ===
 // Backup first: Downloads > Export Backup. This file never deletes old data by itself.
+// EVERYTHING GOES TO SUPABASE: records -> savings_records, rest -> app_state id 1
 const SUPABASE_URL = "https://yhcltibuprvtfavxpnlo.supabase.co";
 const SUPABASE_KEY = "sb_publishable_fPXk5pRTT_e05cCBFUKMtg_D7OtjeDQ";
 let supabaseClient = null;
@@ -82,14 +83,18 @@ async function saveAll(){
       if(!r.ref) r.ref=makeRef();
       if(!r.status) r.status='verified';
       if(!r._cloudId){
-        let res=await supabaseClient.from('savings_records').insert({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo}).select().single();
+        let res=await supabaseClient.from('savings_records').insert({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo,ref:r.ref,status:r.status}).select().single();
         if(res.data) r._cloudId=res.data.id;
         else if(res.error) console.log('Cloud insert failed',res.error.message);
       } else {
-        await supabaseClient.from('savings_records').update({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo}).eq('id',r._cloudId);
+        await supabaseClient.from('savings_records').update({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo,ref:r.ref,status:r.status}).eq('id',r._cloudId);
       }
     }
     try{localStorage.setItem('savingsAccounts',JSON.stringify(data));}catch(e){}
+    let state={personShots:personShots,goals:goals,announcements:announcements,meetingDate:meetingDate,auditLogs:auditLogs,adminPass:ADMIN_PASS};
+    let up=await supabaseClient.from('app_state').upsert({id:1,data:state,updated_at:new Date().toISOString()});
+    if(up.error) console.log('app_state save failed',up.error.message);
+    else console.log('Saved everything to Supabase');
   }catch(e){console.log('Cloud sync failed, local kept',e.message)}
   isSyncing=false;
 }
@@ -103,7 +108,7 @@ async function loadFromCloud(){
       let localNotInCloud=data.filter(r=>!r._cloudId && !cloud.some(c=>c.name===r.name && String(c.amount)===String(r.amount) && c.date===r.date));
       if(localNotInCloud.length>0){
         for(let r of localNotInCloud){
-          let ins=await supabaseClient.from('savings_records').insert({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo}).select().single();
+          let ins=await supabaseClient.from('savings_records').insert({name:r.name,phone:r.phone,amount:r.amount,date:r.date,photo:r.photo,ref:r.ref||makeRef(),status:r.status||'verified'}).select().single();
           if(ins.data) r._cloudId=ins.data.id;
         }
         let res2=await supabaseClient.from('savings_records').select('*').order('id',{ascending:true});
@@ -115,13 +120,25 @@ async function loadFromCloud(){
         return {name:c.name,phone:c.phone,amount:c.amount,date:c.date,photo:c.photo,_cloudId:c.id, memberId:old.memberId||memberIdFor(c.name), ref:old.ref||c.ref||makeRef(), status:old.status||c.status||'verified'};
       });
       try{localStorage.setItem('savingsAccounts',JSON.stringify(data));}catch(e){}
-    } else { if(data.length>0){ await saveAll(); } }
+    }
+    let s=await supabaseClient.from('app_state').select('data').eq('id',1).single();
+    if(s.data && s.data.data){
+      let st=s.data.data;
+      if(st.personShots) personShots=st.personShots;
+      if(st.goals) goals=st.goals;
+      if(st.announcements!==undefined) announcements=st.announcements;
+      if(st.meetingDate!==undefined) meetingDate=st.meetingDate;
+      if(st.auditLogs) auditLogs=st.auditLogs;
+      if(st.adminPass){ ADMIN_PASS=st.adminPass; try{localStorage.setItem('adminPass',ADMIN_PASS);}catch(e){} }
+      try{localStorage.setItem('savingsPersonShots',JSON.stringify(personShots));localStorage.setItem('savingsGoals',JSON.stringify(goals));localStorage.setItem('announceText',announcements);localStorage.setItem('meetingDate',meetingDate);localStorage.setItem('auditLogs',JSON.stringify(auditLogs));}catch(e){}
+    }
+    if(cloud.length===0 && data.length>0){ await saveAll(); }
   }catch(e){console.log('Load cloud error, using local',e.message)}
   show();
 }
-function changeAdminPass(){if(!isAdmin)return alert('Admin only');let np=el('newPassInput').value.trim();if(np.length<4)return alert('Password must be 4+ chars');ADMIN_PASS=np;localStorage.setItem('adminPass',np);alert('Admin password changed! New: '+np);el('newPassInput').value=''}
-function saveAnnouncement(){if(!isAdmin)return alert('Admin only');let t=el('announceInput').value.trim();let m=el('meetingInput').value;if(t){announcements=t;localStorage.setItem('announceText',t)}if(m){meetingDate=m;localStorage.setItem('meetingDate',m)}addAudit('announcement',null,{announcements:announcements,meetingDate:meetingDate});show();alert('Announcement saved!')}
-function saveGoal(){ if(!isAdmin) return alert('Admin only'); let v=Number(el('goalTarget')?el('goalTarget').value:el('newGoalTarget')?el('newGoalTarget').value:0); if(!v||v<1000) return alert('Enter target 1000+'); let title=(el('newGoalTitle')&&el('newGoalTitle').value.trim())||'Group Savings Goal'; goals=[{title:title,target:v,created:new Date().toISOString().slice(0,10)}]; localStorage.setItem('savingsGoals',JSON.stringify(goals)); addAudit('goal_set',null,{title:title,target:v}); show(); toast('Goal saved: '+v.toLocaleString()+' UGX'); }
+async function changeAdminPass(){if(!isAdmin)return alert('Admin only');let np=el('newPassInput').value.trim();if(np.length<4)return alert('Password must be 4+ chars');ADMIN_PASS=np;localStorage.setItem('adminPass',np);await saveAll();alert('Admin password changed and saved to Supabase! New: '+np);el('newPassInput').value=''}
+async function saveAnnouncement(){if(!isAdmin)return alert('Admin only');let t=el('announceInput').value.trim();let m=el('meetingInput').value;if(t){announcements=t;localStorage.setItem('announceText',t)}if(m){meetingDate=m;localStorage.setItem('meetingDate',m)}addAudit('announcement',null,{announcements:announcements,meetingDate:meetingDate});await saveAll();show();alert('Announcement saved to Supabase!')}
+async function saveGoal(){ if(!isAdmin) return alert('Admin only'); let v=Number(el('goalTarget')?el('goalTarget').value:el('newGoalTarget')?el('newGoalTarget').value:0); if(!v||v<1000) return alert('Enter target 1000+'); let title=(el('newGoalTitle')&&el('newGoalTitle').value.trim())||'Group Savings Goal'; goals=[{title:title,target:v,created:new Date().toISOString().slice(0,10)}]; localStorage.setItem('savingsGoals',JSON.stringify(goals)); addAudit('goal_set',null,{title:title,target:v}); await saveAll(); show(); toast('Goal saved to Supabase: '+v.toLocaleString()+' UGX'); }
 function saveGoalFromForm(){ saveGoal(); }
 async function shareWhatsApp(){
   let grand=data.reduce((a,b)=>a+(Number(b&&b.amount)||0),0);
@@ -234,7 +251,7 @@ async function deletePersonShot(name,idx){
 function editRecord(i){if(!isAdmin)return alert('Members cannot edit.');editingIndex=i;let r=data[i];openAddForm();el('name').value=r.name;el('phone').value=r.phone;el('amount').value=r.amount;el('date').value=r.date;el('formTitle').innerText='Editing: '+r.name;el('saveBtn').innerText='Update Record';el('cancelEditBtn').classList.remove('hidden');}
 function cancelEdit(){editingIndex=-1;if(el('name'))el('name').value='';if(el('phone'))el('phone').value='';if(el('amount'))el('amount').value='';if(el('photo'))el('photo').value='';try{el('date').valueAsDate=new Date();}catch(e){}if(el('formTitle'))el('formTitle').innerText='Add New Saving';if(el('saveBtn'))el('saveBtn').innerText='Save Record';if(el('cancelEditBtn'))el('cancelEditBtn').classList.add('hidden')}
 function addReceiptLater(i){if(!isAdmin)return alert('Members cannot add.');receiptForIndex=i;el('receiptPicker').click()}
-if(el('restorePicker'))el('restorePicker').addEventListener('change',function(){let f=this.files[0];if(!f)return;let r=new FileReader();r.onload=async e=>{try{let o=JSON.parse(e.target.result);if(o.data)data=o.data;if(o.personShots)personShots=o.personShots;if(o.goals)goals=o.goals;if(o.auditLogs)auditLogs=o.auditLogs;if(o.announcements){announcements=o.announcements;localStorage.setItem('announceText',announcements)}if(o.meetingDate){meetingDate=o.meetingDate;localStorage.setItem('meetingDate',meetingDate)}await saveAll();show();alert('Backup restored!')}catch(err){alert('Invalid backup file')}};r.readAsText(f);this.value=''});
+if(el('restorePicker'))el('restorePicker').addEventListener('change',function(){let f=this.files[0];if(!f)return;let r=new FileReader();r.onload=async e=>{try{let o=JSON.parse(e.target.result);if(o.data)data=o.data;if(o.personShots)personShots=o.personShots;if(o.goals)goals=o.goals;if(o.auditLogs)auditLogs=o.auditLogs;if(o.announcements){announcements=o.announcements;localStorage.setItem('announceText',announcements)}if(o.meetingDate){meetingDate=o.meetingDate;localStorage.setItem('meetingDate',meetingDate)}await saveAll();show();alert('Backup restored to Supabase!')}catch(err){alert('Invalid backup file')}};r.readAsText(f);this.value=''});
 if(el('receiptPicker'))el('receiptPicker').addEventListener('change',function(){let file=this.files[0];if(!file||receiptForIndex<0)return;let p=this;fileToCompressedDataURL(file,async (pd)=>{let url=await uploadScreenshot(pd);let old=data[receiptForIndex].photo||'';if(old && old!==url) await deleteFromStorage(old);data[receiptForIndex].photo=url;let nm=data[receiptForIndex].name;if(!personShots[nm])personShots[nm]=[];if(!personShots[nm].some(s=>s.photo===url))personShots[nm].push({date:data[receiptForIndex].date,photo:url,amount:data[receiptForIndex].amount});await saveAll();show();alert('Receipt added! Saved to Supabase');receiptForIndex=-1;p.value=''})});
 async function deleteRecord(i){
   if(!isAdmin)return alert('Members cannot delete.');
@@ -254,7 +271,7 @@ async function deleteMember(name){
   let shots = personShots[name] || []; for(let s of shots){ if(s.photo) await deleteFromStorage(s.photo); }
   addAudit('delete_member',{name:name,records:toDelete.length},null);
   data = data.filter(r=>r.name!==name); delete personShots[name];
-  if(currentProfile===name) closeProfile(); await saveAll(); show(); alert('Member "'+name+'" deleted. All other members are safe.');
+  if(currentProfile===name) closeProfile(); await saveAll(); show(); alert('Member "'+name+'" deleted from site + Supabase. All other members are safe.');
 }
 function compressAllOldScreenshots(){if(!confirm('Compress all old screenshots? Money will NOT be deleted.'))return;let tasks=[];data.forEach((r,i)=>{if(r.photo)tasks.push({type:'data',i})});for(let n in personShots)personShots[n].forEach((s,idx)=>{if(s.photo)tasks.push({type:'shot',name:n,idx})});if(!tasks.length)return alert('No screenshots to compress.');let done=0;tasks.forEach(t=>{let src=t.type==='data'?data[t.i].photo:personShots[t.name][t.idx].photo;compressDataURL(src,c=>{if(t.type==='data')data[t.i].photo=c;else personShots[t.name][t.idx].photo=c;done++;if(done===tasks.length){saveAll();show();alert('Done! Compressed '+done)}})})}
 // === END PART 2 ===
@@ -359,7 +376,6 @@ function show(){
     if(lb){ if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>'; else{ let top10=sorted.slice(0,10); let max=per[top10[0]]||1; lb.innerHTML=top10.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+' | Eco: '+ecoLevelFor(per[name])+'</b><small>'+memberIdFor(name)+' | '+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join(''); } }
     let feed=el('activityFeed');
     if(feed){let sortedData=[...data].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);feed.innerHTML=sortedData.length?sortedData.map(r=>'<div class="feed-item"><span>'+esc(r.name)+' ('+memberIdFor(r.name)+')</span><small>'+esc(r.date)+' | '+(r.ref||'')+'</small><span class="f-amt">'+(Number(r.amount)||0).toLocaleString()+' UGX</span></div>').join(''):'<p style="color:#888">No activity yet</p>'}
-    // RECEIPT GALLERY DELETED - receipts still show in Members, Profile, and All Records
     if(el('reportSummary')) el('reportSummary').innerHTML='<div class="card"><b>Group Summary</b><br>Total: '+grand.toLocaleString()+' UGX<br>Members: '+Object.keys(per).length+'<br>Today: '+today.toLocaleString()+' | Week: '+week.toLocaleString()+' | Month: '+month.toLocaleString()+' | Year: '+year.toLocaleString()+'<br>Audit entries: '+auditLogs.length+'</div>';
     renderChart();
     try{ if(typeof updateLanding==='function') updateLanding(); }catch(e){}
@@ -413,3 +429,12 @@ function downloadCSV(){
 // SECURITY: No secret link auto-login.
 try{loadFromCloud();}catch(e){ console.log('Start error:', e.message); }
 // === END PART 4 ===
+
+// === SUPABASE SQL - RUN ONCE IN SUPABASE > SQL EDITOR ===
+/*
+create table if not exists savings_records (id bigint generated always as identity primary key, name text, phone text, amount numeric, date text, photo text, ref text, status text, created_at timestamptz default now());
+alter table savings_records disable row level security;
+create table if not exists app_state (id int primary key, data jsonb, updated_at timestamptz default now());
+alter table app_state disable row level security;
+insert into app_state (id, data) values (1, '{}'::jsonb) on conflict (id) do nothing;
+*/
