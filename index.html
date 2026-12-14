@@ -6,214 +6,85 @@
 <title>Savings Accounts - Nakawuka Ssakabusolo</title>
 <meta name="theme-color" content="#0f3d2e">
 <link rel="stylesheet" href="css/style.css">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-<style>
-.pro-grid{display:flex;gap:10px;margin:0 12px;flex-wrap:wrap}.pro-grid .stat-card{flex:1;min-width:110px}
-.progress{height:14px;background:#e2e8f0;border-radius:20px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#f59e0b);transition:width .6s}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 18px;border-radius:20px;z-index:3000;display:none}
-#receiptModal .modal-card{max-width:520px}
-.eco-wrap{margin:12px;background:#f0fdf4;border:2px solid #bbf7d0;border-radius:18px;padding:14px}
-.eco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
-.eco-card{background:#fff;border-radius:16px;padding:12px;text-align:center;border:1px solid #dcfce7;box-shadow:0 4px 12px rgba(0,0,0,.06)}
-.eco-card b{display:block;margin:6px 0 2px}
-.eco-svg{width:100%;height:110px;display:block;border-radius:12px}
-.eco-banner-svg{width:100%;height:110px;display:block;border-radius:12px;margin-bottom:10px}
-.landing-stack{display:flex;flex-direction:column;gap:12px;margin-top:12px}
-.landing-stack .card{margin:0}
-.landing-stack .announce{margin:0}
-#errBox{display:none!important}
-@media(max-width:900px){.eco-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:480px){.eco-grid{grid-template-columns:1fr}.eco-wrap{margin:8px;padding:10px}}
-</style>
 </head>
 <body>
-<script>
-// === HIDE FAKE SCRIPT ERROR BOX ===
-window.onerror = function(){ return true; };
-window.addEventListener('error', function(e){ if(e && e.message && String(e.message).indexOf('Script error') !== -1){ e.preventDefault(); return true; } }, true);
-window.addEventListener('unhandledrejection', function(e){ e.preventDefault(); });
-</script>
 <div id="errBox"></div>
 <div id="toast"></div>
 <header class="topbar">
 <button type="button" class="hamburger" onclick="toggleMenu()">☰</button>
-<div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" style="width:26px;height:26px"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5c0-1.5-1.3-2.5-3-2.5s-3 1-3 2.5c0 3.5 6 2.5 6 6 0 1.5-1.3 2.5-3 2.5s-3-1-3-2.5"/></svg> Savings Accounts</div>
-<button type="button" id="darkBtn" onclick="toggleDark()" style="width:38px!important;height:38px!important;margin:0!important;background:#fff;color:#0f3d2e;padding:0">🌙</button>
+<div class="logo">Savings Accounts</div>
+<button type="button" id="darkBtn" onclick="toggleDark()">🌙</button>
 <span id="offlineBadge" class="offline-badge">Online</span>
 <span id="modeBadge" class="badge badge-admin">ADMIN MODE</span>
 </header>
 <div id="sideMenu" class="side-menu">
 <button type="button" class="close-menu" onclick="toggleMenu()">✕</button>
-<div class="menu-profile"><div class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M15 9.5c0-1.5-1.3-2.5-3-2.5s-3 1-3 2.5c0 3.5 6 2.5 6 6 0 1.5-1.3 2.5-3 2.5s-3-1-3-2.5"/></svg></div><b>Nakawuka Ssakabusolo</b><small>Save any time, any day</small></div>
-<button type="button" onclick="goTo('dashboard')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Dashboard</button>
-<button type="button" onclick="openAddForm()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg> Add New Saving</button>
-<button type="button" onclick="goTo('members')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/></svg> Members</button>
-<button type="button" onclick="goTo('records')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20H6zM9 7h6M9 11h6M9 15h6"/></svg> All Records</button>
-<button type="button" onclick="goTo('downloads')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg> Downloads</button>
-<button type="button" onclick="goTo('about')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01M12 11v5"/></svg> About Group</button>
+<div class="menu-profile"><b>Nakawuka Ssakabusolo</b><small>Save any time, any day</small></div>
+<button type="button" onclick="goTo('dashboard')">Dashboard</button>
+<button type="button" onclick="openAddForm()">Add New Saving</button>
+<button type="button" onclick="goTo('members')">Members</button>
+<button type="button" onclick="goTo('records')">All Records</button>
+<button type="button" onclick="goTo('downloads')">Downloads</button>
+<button type="button" onclick="goTo('about')">About Group</button>
 <button type="button" class="menu-logout" onclick="logout()">Logout</button>
 </div>
 <div id="menuOverlay" class="menu-overlay" onclick="toggleMenu()"></div>
+
 <div id="loginScreen" class="card login-card">
 <div class="hero"><div class="hero-text"><h1>Savings Accounts</h1><p>Save today, shine tomorrow — Nakawuka Ssakabusolo</p></div></div>
 <p class="sub">Welcome, Member • Minimum saving is 1,000 UGX</p>
 <div class="landing-stack">
 <div class="card"><h3 style="margin:0">Live Group Numbers</h3><div class="stats-row" style="margin:10px 0 0"><div class="stat-card"><b id="landingTotal">0 UGX</b><small>Total Saved</small></div><div class="stat-card"><b id="landingMembers">0</b><small>Members</small></div><div class="stat-card"><b id="landingToday">0 UGX</b><small>Today</small></div></div><p class="center-note" id="landingGoalText">Group goal loading...</p><div class="progress"><i id="landingGoalBar" style="width:0%"></i></div></div>
 <div class="card"><h3 style="margin:0">Find My Total — No Login</h3><p class="hint">Type your name or phone, see your total instantly.</p><input id="findInput" placeholder="Type name or phone..." oninput="findMyTotal()"><div id="findResult" style="margin-top:8px"><small style="color:#64748b">Your total will show here.</small></div></div>
-<div class="announce"><b>Next Meeting</b><p id="landingMeetingText">Not set yet — check announcement below.</p><p><b id="landingCountdown" style="color:#0f7a4d">—</b></p><p id="landingAnnouncePreview" style="font-size:13px"></p></div>
-<button type="button" class="btn-blue" onclick="enterAsMember()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> View Savings <small style="color:white">View everything - Cannot edit</small></button>
-<button type="button" class="btn-dark" onclick="document.getElementById('hiddenAdmin').classList.remove('hidden');document.getElementById('hiddenAdmin').scrollIntoView()" style="margin-top:0">Admin Login</button>
-<div class="visual-row" style="margin-top:0"><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><b>Save</b><small>Any day, any time</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM9 7h6M9 11h6"/></svg><b>Proof</b><small>Receipt kept</small></div><div class="vcard"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 20 12 16.5 6.5 20 8 13.5 3 9l6.5-.5z"/></svg><b>Grow</b><small>Together</small></div></div>
+<div class="announce"><b>Next Meeting</b><p id="landingMeetingText">Not set yet — check announcement below.</p><p><b id="landingCountdown">—</b></p><p id="landingAnnouncePreview" style="font-size:13px"></p></div>
+<button type="button" class="btn-blue" onclick="enterAsMember()">View Savings <small>View everything - Cannot edit</small></button>
+<button type="button" class="btn-dark" onclick="document.getElementById('hiddenAdmin').classList.remove('hidden');document.getElementById('hiddenAdmin').scrollIntoView()">Admin Login</button>
 <div class="card"><h3 style="margin:0">Latest Activity</h3><div id="landingActivity"><p class="center-note">No activity yet.</p></div></div>
-<div class="card"><h3 style="margin:0">Top 3 Savers</h3><div id="landingTop3"></div><p class="center-note">Eco preview: Seedling to Forest. Save more, grow your level.</p></div>
+<div class="card"><h3 style="margin:0">Top 3 Savers</h3><div id="landingTop3"></div></div>
 <div class="card"><h3 style="margin:0">Grow The Group</h3><div class="flex"><button type="button" class="btn-green" onclick="shareWhatsApp()">Share Group On WhatsApp</button><button type="button" class="btn-blue" onclick="referMember()">Refer A Member</button></div><p class="center-note">Rules: Minimum 1,000 UGX • Receipt = Proof • Admin only edits</p></div>
-<div class="info-grid" style="margin:0"><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg><b>How it works</b><p>1. Admin adds your saving<br>2. Receipt photo is saved<br>3. You see your total live</p></div><div class="info-card"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Safe & Transparent</b><p>Every member sees every total. No hidden edits. Only Admin can add.</p></div></div>
-<div class="card"><h3 style="margin:0">Members Say</h3><p><b>Nuwagira Alex</b> — "I can see my total anytime. I trust the group now."</p><p><b>Mugomba Frank</b> — "Receipt photo is my proof. No arguments."</p><p><b>Bamanya Eugene</b> — "Small savings every week are now big money."</p><h3>Quick Questions</h3><p><b>Can I withdraw?</b> Ask Admin, your total is on Dashboard.<br><b>What if I lose receipt?</b> Your photo in the app is your backup.<br><b>Who can edit?</b> Admin only, to keep it safe.</p><p class="center-note">Works offline, syncs when back online. Add to Home Screen for app feel.</p></div>
 </div>
 <p class="footer-note">Savings Accounts • Nakawuka Ssakabusolo</p>
 <div id="hiddenAdmin" class="hidden admin-box"><p><b>Admin</b></p><input id="passInput" type="password" placeholder="Enter Admin Password" autocomplete="off"><button type="button" class="btn-green" onclick="login()">Login as Admin</button>
 <div id="adminPassBox" style="margin-top:10px;border-top:1px dashed #ccc;padding-top:10px"><p><b>Change Admin Password</b></p><input id="newPassInput" type="password" placeholder="New Admin Password"><button type="button" class="btn-dark" onclick="changeAdminPass()">Change Password</button></div>
 </div>
 </div>
+
 <div id="main" class="hidden">
 <section id="sec-dashboard" class="page-section">
 <div class="hero small-hero"><div class="hero-text"><h2>Save any time, any day</h2><p>Minimum: 1,000 UGX • Receipt = Proof</p></div></div>
 <div class="total-box">TOTAL FOR WHOLE GROUP<br><b id="grandTotal">0 UGX</b><br><small id="memberCount"></small><br><button type="button" class="btn-green" onclick="shareWhatsApp()" style="width:auto!important;margin-top:8px;background:#25D366;color:#fff">Share on WhatsApp</button></div>
-<div class="stats-row"><div class="stat-card"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a4d" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/></svg><b id="statMembers">0</b><small>Members</small></div><div class="stat-card"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M6 2h12v20H6zM9 7h6M9 11h6M9 15h6"/></svg><b id="statDeposits">0</b><small>Deposits</small></div><div class="stat-card"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M4 8h16v12H4zM4 8l2-3h12l2 3M12 11v6"/></svg><b id="statShots">0</b><small>Screenshots</small></div></div>
+<div class="stats-row"><div class="stat-card"><b id="statMembers">0</b><small>Members</small></div><div class="stat-card"><b id="statDeposits">0</b><small>Deposits</small></div><div class="stat-card"><b id="statShots">0</b><small>Screenshots</small></div></div>
 <div class="pro-grid" style="margin-top:10px"><div class="stat-card"><b id="statToday">0 UGX</b><small>Today</small><br><small id="statTodayCount"></small></div><div class="stat-card"><b id="statWeek">0 UGX</b><small>This Week</small></div><div class="stat-card"><b id="statMonth">0 UGX</b><small>This Month</small></div><div class="stat-card"><b id="statYear">0 UGX</b><small>This Year</small></div><div class="stat-card"><b id="statAvg">0 UGX</b><small>Average / Member</small></div><div class="stat-card"><b id="statTop">—</b><small>Top Saver</small></div></div>
-<section class="eco-wrap">
-<svg class="eco-banner-svg" viewBox="0 0 600 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Eco Forest Banner"><rect width="600" height="110" rx="12" fill="#dcfce7"/><circle cx="520" cy="22" r="14" fill="#facc15"/><circle cx="70" cy="20" r="6" fill="#fff"/><rect x="40" y="70" width="520" height="8" rx="4" fill="#86efac"/><g><rect x="90" y="62" width="10" height="24" rx="3" fill="#92400e"/><path d="M95 18 L128 58 L110 58 L138 78 L52 78 L80 58 L62 58 Z" fill="#16a34a"/></g><g><rect x="285" y="56" width="12" height="30" rx="3" fill="#92400e"/><path d="M291 8 L332 58 L310 58 L344 80 L238 80 L272 58 L250 58 Z" fill="#0f7a4d"/></g><g><rect x="470" y="62" width="10" height="24" rx="3" fill="#92400e"/><path d="M475 22 L505 58 L490 58 L514 78 L436 78 L460 58 L445 58 Z" fill="#22c55e"/></g><circle cx="190" cy="30" r="8" fill="#f59e0b"/><text x="20" y="100" font-family="sans-serif" font-size="11" fill="#14532d" font-weight="700">Save today, grow tomorrow</text></svg>
-<h3>Eco Range — Grow Together</h3><p>Small savings = small seed. Keep saving, your level grows.</p><div class="eco-grid"><div class="eco-card"><svg class="eco-svg" viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Seedling"><rect width="200" height="110" rx="12" fill="#dcfce7"/><ellipse cx="100" cy="92" rx="42" ry="10" fill="#a16207" opacity="0.25"/><path d="M100 92 C100 70 100 55 100 40" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M100 58 C80 58 68 45 68 30 C86 30 98 40 100 58 Z" fill="#22c55e"/><path d="M100 52 C120 52 132 39 132 24 C114 24 102 34 100 52 Z" fill="#16a34a"/><circle cx="100" cy="24" r="4" fill="#f59e0b"/></svg><b>Seedling</b><small>1,000 - 49,999 UGX</small></div><div class="eco-card"><svg class="eco-svg" viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tree"><rect width="200" height="110" rx="12" fill="#bbf7d0"/><ellipse cx="100" cy="94" rx="46" ry="8" fill="#14532d" opacity="0.18"/><rect x="95" y="72" width="10" height="22" rx="3" fill="#92400e"/><path d="M100 12 L135 55 L118 55 L145 78 L55 78 L82 55 L65 55 Z" fill="#16a34a"/><path d="M100 12 L122 42 L100 42 Z" fill="#22c55e" opacity="0.7"/><circle cx="80" cy="58" r="5" fill="#facc15"/><circle cx="120" cy="66" r="4" fill="#facc15"/><circle cx="100" cy="38" r="4" fill="#fff" opacity="0.8"/></svg><b>Tree</b><small>200,000 - 499,999 UGX</small></div><div class="eco-card"><svg class="eco-svg" viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Forest"><rect width="200" height="110" rx="12" fill="#86efac"/><ellipse cx="100" cy="96" rx="60" ry="8" fill="#14532d" opacity="0.2"/><g><rect x="28" y="70" width="8" height="20" rx="2" fill="#92400e"/><path d="M32 20 L56 60 L44 60 L64 80 L0 80 L20 60 L8 60 Z" fill="#15803d"/></g><g><rect x="94" y="66" width="10" height="24" rx="3" fill="#92400e"/><path d="M99 8 L136 58 L118 58 L148 82 L50 82 L80 58 L62 58 Z" fill="#0f7a4d"/></g><g><rect x="158" y="70" width="8" height="20" rx="2" fill="#92400e"/><path d="M162 24 L184 60 L173 60 L190 80 L134 80 L151 60 L140 60 Z" fill="#16a34a"/></g><circle cx="36" cy="22" r="8" fill="#facc15"/><circle cx="170" cy="18" r="5" fill="#fff" opacity="0.8"/></svg><b>Forest</b><small>500,000+ UGX</small></div></div><p><small>Tip: Share receipt on WhatsApp, not paper. Save trees, save money.</small></p></section>
 <div class="card"><h3>Monthly Growth Chart</h3><canvas id="growthChart" height="120"></canvas></div>
 <div class="card"><h3>Group Savings Goal</h3><div class="progress"><i id="goalBar" style="width:0%"></i></div><p id="goalText">No goal set yet.</p><div id="goalForm"><input id="goalTarget" type="number" placeholder="Target UGX e.g. 5000000"><input id="newGoalTitle" placeholder="Goal title e.g. Group Savings Goal"><button type="button" class="btn-green" onclick="saveGoal()">Set Goal</button></div><div id="goalsList"></div></div>
-<div class="announce"><b>Announcement</b><p id="announceText">Please always ask for a receipt photo after saving. Your screenshot is your proof. If your total looks wrong, tell Admin immediately.</p><div id="announceForm" class="hidden" style="margin-top:8px"><input id="announceInput" placeholder="Write announcement..."><input id="meetingInput" type="date"><button type="button" class="btn-green" onclick="saveAnnouncement()">Save Announcement + Meeting Date</button></div><p><small>Next Meeting: <b id="meetingText">Not set</b></small></p></div>
+<div class="announce"><b>Announcement</b><p id="announceText">Please always ask for a receipt photo after saving. Your screenshot is your proof.</p><div id="announceForm" class="hidden" style="margin-top:8px"><input id="announceInput" placeholder="Write announcement..."><input id="meetingInput" type="date"><button type="button" class="btn-green" onclick="saveAnnouncement()">Save Announcement + Meeting Date</button></div><p><small>Next Meeting: <b id="meetingText">Not set</b></small></p></div>
 <div class="card"><h3>Activity Feed - Latest Savings</h3><div id="activityFeed"></div></div>
 <div class="card"><h3>Top Savers</h3><div id="leaderboard" class="leader"></div></div>
-<div class="card"><h3>Total For Each Person - Tap name for Profile</h3><p id="perPersonHint" class="hint">Tap name to see full profile. Tap Add Money to add. Admin sees Delete Member on each card.</p><div id="perPerson"></div></div>
+<div class="card"><h3>Total For Each Person - Tap name for Profile</h3><p id="perPersonHint" class="hint">Tap name to see full profile. Tap Add Money to add.</p><div id="perPerson"></div></div>
 </section>
-<section id="sec-add" class="page-section hidden"><div class="card" id="addFormCard"><h3 id="formTitle">Add New Saving</h3><input id="name" placeholder="Full Name *" autocomplete="off"><input id="phone" placeholder="Phone Number *" autocomplete="off"><input id="amount" type="number" placeholder="Money Saved (Min 1000) *"><input id="date" type="date"><label>Screenshot / Receipt Photo:</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button><button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button><button type="button" class="btn-blue" onclick="printLastReceipt()">Print Last Receipt</button><p class="center-note">You can save any amount from 1,000 and above, any day.</p></div></section>
+
+<section id="sec-add" class="page-section hidden"><div class="card" id="addFormCard"><h3 id="formTitle">Add New Saving</h3><input id="name" placeholder="Full Name *" autocomplete="off"><input id="phone" placeholder="Phone Number *" autocomplete="off"><input id="amount" type="number" placeholder="Money Saved (Min 1000) *"><input id="date" type="date"><label>Screenshot / Receipt Photo:</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button><button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button><button type="button" class="btn-blue" onclick="printLastReceipt()">Print Last Receipt</button></div></section>
+
 <section id="sec-members" class="page-section hidden"><div class="card"><h3>Members</h3><input id="search" placeholder="Search by name or phone..." oninput="show()"><button id="addMemberBtn" type="button" class="btn-green hidden" onclick="document.getElementById('memberForm').classList.remove('hidden')">+ Register Member</button><div id="memberForm" class="hidden" style="margin-top:10px"><input id="newMemberName" placeholder="Full Name"><input id="newMemberPhone" placeholder="Phone"><button type="button" class="btn-green" onclick="registerMember()">Save Member</button></div><div id="perPerson2"></div></div></section>
+
 <section id="sec-records" class="page-section hidden"><div class="card"><h3>Filter Records</h3><select id="dateFilter" onchange="show()"><option value="all">All Time</option><option value="week">This Week</option><option value="month">This Month</option><option value="lastmonth">Last Month</option></select><input id="minAmount" type="number" placeholder="Min amount filter e.g. 50000" oninput="show()"><input id="search2" placeholder="Search records..." oninput="show()"></div><div class="card table-card"><table><thead><tr><th>Receipt</th><th>Name / Phone</th><th>Money</th><th>Date</th><th>Ref</th><th id="actionHead">Action</th></tr></thead><tbody id="list"></tbody></table></div></section>
-<section id="sec-downloads" class="page-section hidden"><div class="card"><h3>Downloads & Backup</h3><div class="flex"><button type="button" class="btn-blue" onclick="downloadPDF()">Download PDF Report</button><button type="button" class="btn-dark" onclick="downloadCSV()">Download Excel (CSV)</button></div><div class="flex"><button type="button" class="btn-green" onclick="exportBackup()">Export Backup (JSON)</button><button type="button" class="btn-orange" onclick="document.getElementById('restorePicker').click()">Restore Backup</button></div><button type="button" class="btn-green" onclick="forcePushToSupabase()" style="width:100%;margin-top:10px">Force Push Everything To Supabase</button><input type="file" id="restorePicker" accept=".json" class="hidden"><button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">Compress Old Screenshots To Fit</button>
-<button type="button" class="btn-orange" onclick="deleteAllScreenshotsSite()">Delete ALL Screenshots From Site (Money Stays)</button>
-<button type="button" class="btn-red" style="margin:12px 0 0;width:100%" onclick="deleteAllRecordsSite()">Delete ALL Records From Site (Money + Screenshots Gone)</button>
-<p class="center-note">Backup = Export JSON every week. If phone breaks, Restore it.</p></div>
-<div class="card"><h3>Group Report Summary</h3><div id="reportSummary"></div><div id="announceList"></div></div>
-<div class="info-grid"><div class="info-card"><b>Monthly Report</b><p>Download PDF at month end and share on WhatsApp for all members to confirm.</p></div><div class="info-card"><b>Backup</b><p>Download CSV + JSON every week as backup. Keep it safe.</p></div></div></section>
-<section id="sec-about" class="page-section hidden"><div class="card"><h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p><p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p><h3>Frequently Asked</h3><p><b>Can I see my total?</b> Yes, on Dashboard and Members.<br><b>Can I edit my saving?</b> Only Admin can edit, to keep it safe.<br><b>What if I lose my receipt?</b> Your photo in the app is your backup.</p><h3>Our Goal</h3><p>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p><h3>Eco Range</h3><p>Seedling to Forest. Your Eco Level grows with your total. Save paper, share on WhatsApp.</p></div></section>
+
+<section id="sec-downloads" class="page-section hidden"><div class="card"><h3>Downloads & Backup</h3><div class="flex"><button type="button" class="btn-blue" onclick="downloadPDF()">Download PDF Report</button><button type="button" class="btn-dark" onclick="downloadCSV()">Download Excel (CSV)</button></div><div class="flex"><button type="button" class="btn-green" onclick="exportBackup()">Export Backup (JSON)</button><button type="button" class="btn-orange" onclick="document.getElementById('restorePicker').click()">Restore Backup</button></div><button type="button" class="btn-green" id="forcePushBtn" style="width:100%;margin-top:10px">Force Push Everything To Supabase</button><input type="file" id="restorePicker" accept=".json" class="hidden"><button type="button" class="btn-orange" onclick="compressAllOldScreenshots()">Compress Old Screenshots To Fit</button><button type="button" class="btn-orange" onclick="deleteAllScreenshotsSite()">Delete ALL Screenshots From Site (Money Stays)</button><button type="button" class="btn-red" style="margin:12px 0 0;width:100%" onclick="deleteAllRecordsSite()">Delete ALL Records From Site (Money + Screenshots Gone)</button><p class="center-note">Backup = Export JSON every week.</p></div><div class="card"><h3>Group Report Summary</h3><div id="reportSummary"></div><div id="announceList"></div></div></section>
+
+<section id="sec-about" class="page-section hidden"><div class="card"><h3>About Nakawuka Ssakabusolo</h3><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof.</p><p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p></div></section>
 <button type="button" class="btn-red" onclick="logout()">Logout / Back</button><br><br></div>
+
 <input type="file" id="receiptPicker" accept="image/*" class="hidden"><input type="file" id="personShotPicker" accept="image/*" class="hidden">
 <div id="profileModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeProfile()">✕</button><h3 id="profileName"></h3><p id="profilePhone"></p><b id="profileTotal"></b><div id="profileBadge"></div><div id="profileHistory"></div><div id="profileShots"></div><button type="button" class="btn-green" id="profileStatementBtn">Download My Statement (PDF)</button></div></div>
-<div id="receiptModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeReceipt()">✕</button><div id="receiptContent"></div></div></div><div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
+<div id="receiptModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeReceipt()">✕</button><div id="receiptContent"></div></div></div>
+<div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
+
+<script src="js/config.js"></script>
+<script src="js/supabase.js"></script>
 <script src="js/app.js"></script>
-<script>
-// === LANDING NUMBERS - fills landing from same data ===
-function updateLanding(){
-  try{
-    if(typeof data === 'undefined') return;
-    var grand = 0, per = {}, todayStr = '';
-    try{ var n = new Date(); todayStr = n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }catch(e){}
-    var today = 0;
-    data.forEach(function(r){ if(!r) return; var a = Number(r.amount)||0; grand += a; if(r.name) per[r.name] = (per[r.name]||0)+a; if(r.date===todayStr) today += a; });
-    if(document.getElementById('landingTotal')) document.getElementById('landingTotal').innerText = grand.toLocaleString()+' UGX';
-    if(document.getElementById('landingMembers')) document.getElementById('landingMembers').innerText = Object.keys(per).length;
-    if(document.getElementById('landingToday')) document.getElementById('landingToday').innerText = today.toLocaleString()+' UGX';
-    if(typeof goals !== 'undefined' && goals[0]){
-      var pct = Math.min(100, Math.round(grand/goals[0].target*100));
-      if(document.getElementById('landingGoalBar')) document.getElementById('landingGoalBar').style.width = pct+'%';
-      if(document.getElementById('landingGoalText')) document.getElementById('landingGoalText').innerText = goals[0].title+': '+grand.toLocaleString()+' / '+Number(goals[0].target).toLocaleString()+' UGX ('+pct+'%)';
-    }
-    if(document.getElementById('landingMeetingText')) document.getElementById('landingMeetingText').innerText = (typeof meetingDate !== 'undefined' && meetingDate) ? meetingDate : 'Not set yet';
-    if(document.getElementById('landingCountdown') && typeof meetingDate !== 'undefined' && meetingDate){
-      var diff = Math.ceil((new Date(meetingDate) - new Date())/(1000*60*60*24));
-      document.getElementById('landingCountdown').innerText = diff >= 0 ? diff+' days to meeting' : 'Meeting day passed';
-    }
-    if(document.getElementById('landingAnnouncePreview') && typeof announcements !== 'undefined') document.getElementById('landingAnnouncePreview').innerText = announcements || '';
-    var sorted = Object.keys(per).sort(function(a,b){ return per[b]-per[a]; });
-    if(document.getElementById('landingTop3')) document.getElementById('landingTop3').innerHTML = sorted.slice(0,3).map(function(nm,i){ return '<p>'+(i+1)+'. '+nm+' — '+per[nm].toLocaleString()+' UGX</p>'; }).join('') || '<p class="center-note">No savers yet.</p>';
-    if(document.getElementById('landingActivity')) document.getElementById('landingActivity').innerHTML = data.slice(-3).reverse().map(function(r){ return '<p>'+r.name+' saved '+(Number(r.amount)||0).toLocaleString()+' UGX • '+r.date+'</p>'; }).join('') || '<p class="center-note">No activity yet.</p>';
-  }catch(e){}
-}
-function findMyTotal(){
-  try{
-    var q = (document.getElementById('findInput').value||'').toLowerCase().trim();
-    var box = document.getElementById('findResult'); if(!q){ box.innerHTML='<small style="color:#64748b">Your total will show here.</small>'; return; }
-    var total = 0, found = null, count = 0;
-    data.forEach(function(r){ if(!r||!r.name) return; if(r.name.toLowerCase().includes(q) || String(r.phone||'').includes(q)){ total += Number(r.amount)||0; found = r.name; count++; } });
-    box.innerHTML = found ? '<b>'+found+'</b><br><b style="color:#0f7a4d">'+total.toLocaleString()+' UGX</b> • '+count+' deposits' : '<small>No member found. Check spelling or phone.</small>';
-  }catch(e){}
-}
-function referMember(){
-  var txt = 'Join Nakawuka Ssakabusolo Savings! Save from 1,000 UGX, receipt = proof. See totals live: https://hwylhuzail.github.io/saving-accounts/';
-  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
-}
-setTimeout(updateLanding, 800);
-setInterval(updateLanding, 5000);
-</script>
-<script>
-// === FIX: Add New Saving button - backup if app.js failed to load ===
-window.openAddForm = function(){
-  if(typeof isAdmin !== 'undefined' && !isAdmin){ alert('Admin only. Login as Admin first to add savings.'); return; }
-  ['dashboard','add','members','records','downloads','about'].forEach(function(s){
-    var e = document.getElementById('sec-'+s); if(e) e.classList.add('hidden');
-  });
-  var sec = document.getElementById('sec-add'); if(sec) sec.classList.remove('hidden');
-  var card = document.getElementById('addFormCard'); if(card) card.classList.remove('hidden');
-  var head = document.getElementById('actionHead'); if(head) head.classList.remove('hidden');
-  if(document.getElementById('formTitle')) document.getElementById('formTitle').innerText = 'Add New Saving';
-  if(document.getElementById('saveBtn')) document.getElementById('saveBtn').innerText = 'Save Record';
-  if(typeof editingIndex !== 'undefined') editingIndex = -1;
-  if(document.getElementById('name')) document.getElementById('name').value = '';
-  if(document.getElementById('phone')) document.getElementById('phone').value = '';
-  if(document.getElementById('amount')) document.getElementById('amount').value = '';
-  if(document.getElementById('photo')) document.getElementById('photo').value = '';
-  try{ if(document.getElementById('date')) document.getElementById('date').valueAsDate = new Date(); }catch(e){}
-  if(document.getElementById('cancelEditBtn')) document.getElementById('cancelEditBtn').classList.add('hidden');
-  var menu = document.getElementById('sideMenu');
-  if(menu && menu.classList.contains('open')){ menu.classList.remove('open'); var ov=document.getElementById('menuOverlay'); if(ov) ov.classList.remove('show'); }
-  window.scrollTo({top:0, behavior:'smooth'});
-  setTimeout(function(){ var n=document.getElementById('name'); if(n) n.focus(); },200);
-};
-if(typeof window.addMoneyToPerson === 'undefined'){
-  window.addMoneyToPerson = function(name, phone){
-    window.openAddForm();
-    setTimeout(function(){
-      if(document.getElementById('name')) document.getElementById('name').value = name || '';
-      if(document.getElementById('phone')) document.getElementById('phone').value = phone || '';
-      if(document.getElementById('formTitle')) document.getElementById('formTitle').innerText = 'Add Money to: ' + name;
-      if(document.getElementById('saveBtn')) document.getElementById('saveBtn').innerText = 'Add Money to ' + name;
-    },100);
-  };
-}
-console.log('FIX LOADED: openAddForm =', typeof window.openAddForm);
-</script>
-<script>
-async function deleteAllScreenshotsSite(){
-  if(typeof isAdmin !== 'undefined' && !isAdmin) return alert('Admin only');
-  if(!confirm('Delete ALL screenshots from site? Money will NOT be deleted.')) return;
-  try{ personShots = {}; }catch(e){}
-  try{ data.forEach(r => { r.photo = ''; }); }catch(e){}
-  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
-  try{ localStorage.setItem('savingsAccounts', JSON.stringify(data)); }catch(e){}
-  try{ if(typeof saveAll === 'function') await saveAll(); }catch(e){}
-  try{ if(typeof show === 'function') show(); }catch(e){}
-  alert('All screenshots removed from site. Money safe. Now run Supabase SQL to clear Storage too.');
-}
-async function deleteAllRecordsSite(){
-  if(typeof isAdmin !== 'undefined' && !isAdmin) return alert('Admin only');
-  if(prompt('Type DELETE to delete ALL records:') !== 'DELETE') return alert('Cancelled - you must type DELETE');
-  if(!confirm('Delete ALL records? Money + screenshots gone from site. This cannot be undone unless you have a backup.')) return;
-  try{ data = []; }catch(e){}
-  try{ personShots = {}; }catch(e){}
-  try{ localStorage.setItem('savingsAccounts', JSON.stringify([])); }catch(e){}
-  try{ localStorage.setItem('savingsPersonShots', JSON.stringify({})); }catch(e){}
-  try{ if(typeof saveAll === 'function') await saveAll(); }catch(e){}
-  try{ if(typeof show === 'function') show(); }catch(e){}
-  alert('All records deleted from site. Now run Supabase SQL to clear cloud too.');
-}
-</script>
 </body>
 </html>
