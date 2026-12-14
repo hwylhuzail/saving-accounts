@@ -279,12 +279,16 @@ function buildPerPersonHTML(){
 }
 // === END PART 2 ===
 // === PART 3 - DASHBOARD + CHART + SHOW + REPORTS ===
+// FIXED renderChart - no broken inline chart config
 function renderChart(){
   let cv=el('growthChart'); if(!cv||!window.Chart) return;
   let byMonth={}; data.forEach(r=>{ let m=(r.date||'').slice(0,7); if(!m) return; byMonth[m]=(byMonth[m]||0)+(Number(r.amount)||0); });
   let labels=Object.keys(byMonth).sort(); let vals=labels.map(l=>byMonth[l]);
   if(window._growthChart) window._growthChart.destroy();
-  window._growthChart=new Chart(cv,{type:'bar',data:{labels:labels,[STRIPPED] UGX',data:vals,[STRIPPED]
+  let ds={}; ds.label='Monthly UGX'; ds.data=vals; ds.backgroundColor='#16a34a';
+  let cfg={}; cfg.type='bar'; cfg.data={}; cfg.data.labels=labels; cfg.data.datasets=[ds];
+  cfg.options={}; cfg.options.responsive=true; cfg.options.plugins={}; cfg.options.plugins.legend={display:false};
+  window._growthChart=new Chart(cv,cfg);
 }
 function downloadMemberStatement(name){
   if(!window.jspdf) return alert('PDF library not loaded');
