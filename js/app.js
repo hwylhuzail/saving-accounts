@@ -356,12 +356,7 @@ function show(){
     if(lb){ if(!sorted.length)lb.innerHTML='<p style="color:#888;font-size:13px">No savers yet</p>'; else{ let top10=sorted.slice(0,10); let max=per[top10[0]]||1; lb.innerHTML=top10.map((name,i)=>{let badge=i===0?'GOLD':i===1?'SILVER':'BRONZE';return '<div class="leader-row"><div class="rank '+(i===0?'gold':'')+'">'+(i+1)+'</div><div class="l-info"><b>'+esc(name)+' - '+badge+' | Eco: '+ecoLevelFor(per[name])+'</b><small>'+memberIdFor(name)+' | '+per[name].toLocaleString()+' UGX</small><div class="bar"><i style="width:'+Math.round(per[name]/max*100)+'%"></i></div></div></div>'}).join(''); } }
     let feed=el('activityFeed');
     if(feed){let sortedData=[...data].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);feed.innerHTML=sortedData.length?sortedData.map(r=>'<div class="feed-item"><span>'+esc(r.name)+' ('+memberIdFor(r.name)+')</span><small>'+esc(r.date)+' | '+(r.ref||'')+'</small><span class="f-amt">'+(Number(r.amount)||0).toLocaleString()+' UGX</span></div>').join(''):'<p style="color:#888">No activity yet</p>'}
-    let rg=el('receiptGallery'); if(rg){
-      let allShots=[];
-      data.forEach(r=>{ if(r.photo) allShots.push({name:r.name,photo:r.photo,date:r.date,amount:r.amount,ref:r.ref}); });
-      for(let nm in personShots){ (personShots[nm]||[]).forEach(s=>{ if(s.photo && !allShots.some(a=>a.photo===s.photo)) allShots.push({name:nm,photo:s.photo,date:s.date,amount:s.amount,ref:''}); }); }
-      rg.innerHTML=allShots.length?allShots.map((s,idx)=>'<div class="card"><img class="thumb" src="'+s.photo+'" onclick="openViewer(\''+s.photo+'\')"><br><b>'+s.name+'</b> - '+(Number(s.amount)||0).toLocaleString()+' UGX<br><small>'+(s.date||'')+' | '+(s.ref||'')+'</small><br><button class="btn-green" onclick="openReceipt('+data.findIndex(r=>r.photo===s.photo)+')">View Receipt</button></div>').join(''):'<p>No receipts yet</p>';
-    }
+    // RECEIPT GALLERY DELETED - receipts still show in Members, Profile, and All Records
     if(el('reportSummary')) el('reportSummary').innerHTML='<div class="card"><b>Group Summary</b><br>Total: '+grand.toLocaleString()+' UGX<br>Members: '+Object.keys(per).length+'<br>Today: '+today.toLocaleString()+' | Week: '+week.toLocaleString()+' | Month: '+month.toLocaleString()+' | Year: '+year.toLocaleString()+'<br>Audit entries: '+auditLogs.length+'</div>';
     renderChart();
     data.forEach((r,i)=>{
