@@ -74,7 +74,6 @@
 <div class="card"><h3>Activity Feed - Latest Savings</h3><div id="activityFeed"></div></div>
 <div class="card"><h3>Top Savers</h3><div id="leaderboard" class="leader"></div></div>
 <div class="card"><h3>Total For Each Person - Tap name for Profile</h3><p id="perPersonHint" class="hint">Tap name to see full profile. Tap Add Money to add. Admin sees Delete Member on each card.</p><div id="perPerson"></div></div>
-<div class="card"><h3>Receipts Gallery</h3><div id="receiptGallery"></div></div>
 </section>
 <section id="sec-add" class="page-section hidden"><div class="card" id="addFormCard"><h3 id="formTitle">Add New Saving</h3><input id="name" placeholder="Full Name *" autocomplete="off"><input id="phone" placeholder="Phone Number *" autocomplete="off"><input id="amount" type="number" placeholder="Money Saved (Min 1000) *"><input id="date" type="date"><label>Screenshot / Receipt Photo:</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn-green" id="saveBtn" onclick="saveRecord()">Save Record</button><button type="button" class="btn-dark hidden" id="cancelEditBtn" onclick="cancelEdit()">Cancel Edit</button><button type="button" class="btn-blue" onclick="printLastReceipt()">Print Last Receipt</button><p class="center-note">You can save any amount from 1,000 and above, any day.</p></div></section>
 <section id="sec-members" class="page-section hidden"><div class="card"><h3>Members</h3><input id="search" placeholder="Search by name or phone..." oninput="show()"><button id="addMemberBtn" type="button" class="btn-green hidden" onclick="document.getElementById('memberForm').classList.remove('hidden')">+ Register Member</button><div id="memberForm" class="hidden" style="margin-top:10px"><input id="newMemberName" placeholder="Full Name"><input id="newMemberPhone" placeholder="Phone"><button type="button" class="btn-green" onclick="registerMember()">Save Member</button></div><div id="perPerson2"></div></div></section>
@@ -92,6 +91,43 @@
 <div id="receiptModal" class="modal hidden"><div class="modal-card"><button type="button" class="close-menu" onclick="closeReceipt()">✕</button><div id="receiptContent"></div></div></div>
 <div id="imgViewer" onclick="closeViewer()"><button type="button" onclick="event.stopPropagation();closeViewer()">X</button><img id="viewerImg" src="" alt="Receipt" onclick="event.stopPropagation()"></div>
 <script src="js/app.js"></script>
+<script>
+// === FIX: Add New Saving button - backup if app.js failed to load ===
+window.openAddForm = function(){
+  if(typeof isAdmin !== 'undefined' && !isAdmin){ alert('Admin only. Login as Admin first to add savings.'); return; }
+  ['dashboard','add','members','records','downloads','about'].forEach(function(s){
+    var e = document.getElementById('sec-'+s); if(e) e.classList.add('hidden');
+  });
+  var sec = document.getElementById('sec-add'); if(sec) sec.classList.remove('hidden');
+  var card = document.getElementById('addFormCard'); if(card) card.classList.remove('hidden');
+  var head = document.getElementById('actionHead'); if(head) head.classList.remove('hidden');
+  if(document.getElementById('formTitle')) document.getElementById('formTitle').innerText = 'Add New Saving';
+  if(document.getElementById('saveBtn')) document.getElementById('saveBtn').innerText = 'Save Record';
+  if(typeof editingIndex !== 'undefined') editingIndex = -1;
+  if(document.getElementById('name')) document.getElementById('name').value = '';
+  if(document.getElementById('phone')) document.getElementById('phone').value = '';
+  if(document.getElementById('amount')) document.getElementById('amount').value = '';
+  if(document.getElementById('photo')) document.getElementById('photo').value = '';
+  try{ if(document.getElementById('date')) document.getElementById('date').valueAsDate = new Date(); }catch(e){}
+  if(document.getElementById('cancelEditBtn')) document.getElementById('cancelEditBtn').classList.add('hidden');
+  var menu = document.getElementById('sideMenu');
+  if(menu && menu.classList.contains('open')){ menu.classList.remove('open'); var ov=document.getElementById('menuOverlay'); if(ov) ov.classList.remove('show'); }
+  window.scrollTo({top:0, behavior:'smooth'});
+  setTimeout(function(){ var n=document.getElementById('name'); if(n) n.focus(); },200);
+};
+if(typeof window.addMoneyToPerson === 'undefined'){
+  window.addMoneyToPerson = function(name, phone){
+    window.openAddForm();
+    setTimeout(function(){
+      if(document.getElementById('name')) document.getElementById('name').value = name || '';
+      if(document.getElementById('phone')) document.getElementById('phone').value = phone || '';
+      if(document.getElementById('formTitle')) document.getElementById('formTitle').innerText = 'Add Money to: ' + name;
+      if(document.getElementById('saveBtn')) document.getElementById('saveBtn').innerText = 'Add Money to ' + name;
+    },100);
+  };
+}
+console.log('FIX LOADED: openAddForm =', typeof window.openAddForm);
+</script>
 <script>
 async function deleteAllScreenshotsSite(){
   if(typeof isAdmin !== 'undefined' && !isAdmin) return alert('Admin only');
