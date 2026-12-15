@@ -1,10 +1,9 @@
-// js/supabase.js - MERGE SAFE. Phone with data wins over empty cloud.
+// js/supabase.js - MERGE SAFE. Phone with data wins over empty cloud. Must load AFTER app.js
 let sbClient = null;
 let isSyncing = false;
 let pushTimer = null;
 let cloudHasData = false;
 let cloudCount = 0;
-let lastPushOk = false;
 
 function getCfg(){ return window.APP_CONFIG || {}; }
 function initSupabase(){
@@ -27,39 +26,33 @@ async function loadFromSupabase(){
     const { data, error } = await client.from('app_state').select('data').eq('id', 1).maybeSingle();
     if(error) throw error;
     const phoneCount = (window.data || []).length;
-    // Cloud empty?
     if(!data || !data.data || !Array.isArray(data.data.savingsAccounts) || data.data.savingsAccounts.length === 0){
       cloudHasData = false; cloudCount = 0;
-      // CRITICAL FIX: if phone has data and cloud is empty, PUSH phone, do NOT overwrite phone
       if(phoneCount > 0){
         console.log('Cloud empty, phone has ' + phoneCount + ' - pushing phone to cloud');
         isSyncing = false;
         await pushToSupabase(true);
         return true;
       }
-      // Both empty, nothing to do
       return true;
     }
-    // Cloud has data
     const s = data.data;
     const cloudArr = s.savingsAccounts || [];
     cloudHasData = cloudArr.length > 0;
     cloudCount = cloudArr.length;
-    // If phone has data and cloud has DIFFERENT data, keep the one with more records
-    // Do NOT overwrite phone with cloud if phone has more
     if(phoneCount > 0 && phoneCount >= cloudArr.length){
       console.log('Phone has ' + phoneCount + ', cloud has ' + cloudArr.length + ' - keeping phone, pushing it');
       isSyncing = false;
       await pushToSupabase(true);
       return true;
     }
-    // Only here: cloud has more than phone, pull cloud
     if(Array.isArray(s.savingsAccounts)) window.data = s.savingsAccounts;
     if(s.savingsPersonShots) window.personShots = s.savingsPersonShots;
     if(Array.isArray(s.savingsGoals)) window.goals = s.savingsGoals;
     if(typeof s.announceText === 'string') window.announcements = s.announceText;
     if(typeof s.meetingDate === 'string') window.meetingDate = s.meetingDate;
     if(Array.isArray(s.auditLogs)) window.auditLogs = s.auditLogs;
+    if(typeof s.adminPass !== 'undefined' && s.adminPass) window.adminPass = s.adminPass;
     if(typeof saveLocal === 'function') saveLocal();
     if(typeof show === 'function') show();
     return true;
@@ -89,12 +82,10 @@ async function pushToSupabase(silent){
     };
     const { error } = await client.from('app_state').upsert({ id: 1, data: payload, updated_at: new Date().toISOString() });
     if(error) throw error;
-    lastPushOk = true;
     if(phoneCount > 0){ cloudHasData = true; cloudCount = phoneCount; }
     console.log('PUSH OK: ' + phoneCount);
     return true;
   }catch(e){
-    lastPushOk = false;
     console.log('PUSH FAIL', e.message || e);
     if(!silent) alert('Push FAILED: ' + (e.message || e) + '\nCheck Supabase > Table Editor > app_state > RLS is OFF or policy allows insert/update.');
     return false;
@@ -106,14 +97,20 @@ function schedulePush(){
   pushTimer = setTimeout(function(){ pushToSupabase(true); }, 800);
 }
 
-(function wrapSaveAll(){
+// Wrap AFTER app.js has loaded, so we wrap the real saveAll
+function wrapSaveAll(){
+  if(window.__saveAllWrapped) return;
   const orig = window.saveAll;
+  if(typeof orig !== 'function') return;
+  window.__saveAllWrapped = true;
   window.saveAll = async function(){
-    if(typeof orig === 'function') await orig();
-    else if(typeof saveLocal === 'function') saveLocal();
+    await orig();
     schedulePush();
   };
-})();
+}
+wrapSaveAll();
+setTimeout(wrapSaveAll, 500);
+setTimeout(wrapSaveAll, 1500);
 
 async function restoreFromCloud(){
   if(!confirm('Restore from Supabase cloud? This will replace this phone with cloud data.')) return;
@@ -140,15 +137,6 @@ document.addEventListener('DOMContentLoaded', function(){
         if(client) client.channel('app_state_live3').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, function(){ loadFromSupabase(); }).subscribe();
       }catch(e){}
       setInterval(function(){ loadFromSupabase(); }, 5000);
-      const dl = document.getElementById('sec-downloads');
-      if(dl && !document.getElementById('restoreCloudBtn')){
-        const b = document.createElement('button');
-        b.id = 'restoreCloudBtn';
-        b.innerText = 'Restore From Cloud (After Clear Cache)';
-        b.style.cssText = 'width:100%;margin:8px 0;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold';
-        b.onclick = restoreFromCloud;
-        dl.prepend(b);
-      }
     });
   }, 300);
 });
