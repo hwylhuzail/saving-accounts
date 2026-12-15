@@ -1,11 +1,9 @@
-// js/supabase.js - DOUBLE-LOAD SAFE. Must load AFTER app.js, only once.
+// js/supabase.js - EVERY PHONE EQUAL. Supabase is the truth. Merge by ref.
 if(!window.__SB_LOADED){
 window.__SB_LOADED = true;
 var sbClient = null;
 var isSyncing = false;
 var pushTimer = null;
-var cloudHasData = false;
-var cloudCount = 0;
 
 function getCfg(){ return window.APP_CONFIG || {}; }
 function initSupabase(){
@@ -16,7 +14,18 @@ function initSupabase(){
     if(sbClient) return sbClient;
     sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
     return sbClient;
-  }catch(e){ console.log('init fail', e); return null; }
+  }catch(e){ return null; }
+}
+
+// Merge two lists by ref - keeps everything from both sides, no loss
+function mergeByRef(a, b){
+  var map = {};
+  (a||[]).concat(b||[]).forEach(function(r){
+    if(!r) return;
+    var k = r.ref || (r.name + '|' + r.phone + '|' + r.amount + '|' + r.date);
+    if(!map[k]) map[k] = r;
+  });
+  return Object.keys(map).map(function(k){ return map[k]; });
 }
 
 async function loadFromSupabase(){
@@ -27,34 +36,28 @@ async function loadFromSupabase(){
   try{
     var res = await client.from('app_state').select('data').eq('id', 1).maybeSingle();
     if(res.error) throw res.error;
-    var phoneCount = (window.data || []).length;
-    if(!res.data || !res.data.data || !Array.isArray(res.data.data.savingsAccounts) || res.data.data.savingsAccounts.length === 0){
-      cloudHasData = false; cloudCount = 0;
-      if(phoneCount > 0){
-        isSyncing = false;
-        await pushToSupabase(true);
-        return true;
-      }
+    var local = window.data || [];
+    // Cloud empty, local has data -> push local to cloud so all phones get it
+    if(!res.data || !res.data.data || !Array.isArray(res.data.data.savingsAccounts)){
+      if(local.length > 0){ isSyncing = false; await pushToSupabase(true); return true; }
       return true;
     }
     var s = res.data.data;
-    var cloudArr = s.savingsAccounts || [];
-    cloudHasData = cloudArr.length > 0;
-    cloudCount = cloudArr.length;
-    if(phoneCount > 0 && phoneCount >= cloudArr.length){
-      isSyncing = false;
-      await pushToSupabase(true);
-      return true;
-    }
-    if(Array.isArray(s.savingsAccounts)) window.data = s.savingsAccounts;
-    if(s.savingsPersonShots) window.personShots = s.savingsPersonShots;
-    if(Array.isArray(s.savingsGoals)) window.goals = s.savingsGoals;
-    if(typeof s.announceText === 'string') window.announcements = s.announceText;
-    if(typeof s.meetingDate === 'string') window.meetingDate = s.meetingDate;
-    if(Array.isArray(s.auditLogs)) window.auditLogs = s.auditLogs;
+    var cloud = s.savingsAccounts || [];
+    // MERGE: every phone ends up with the same full list
+    var merged = mergeByRef(local, cloud);
+    // If merged is bigger than cloud, push merged back so all phones match
+    var needPush = merged.length !== cloud.length || merged.length !== local.length;
+    window.data = merged;
+    if(s.savingsPersonShots) window.personShots = Object.assign({}, s.savingsPersonShots, window.personShots||{});
+    if(Array.isArray(s.savingsGoals) && s.savingsGoals.length) window.goals = s.savingsGoals;
+    if(typeof s.announceText === 'string' && s.announceText) window.announcements = s.announceText;
+    if(typeof s.meetingDate === 'string' && s.meetingDate) window.meetingDate = s.meetingDate;
+    if(Array.isArray(s.auditLogs)) window.auditLogs = mergeByRef(window.auditLogs||[], s.auditLogs);
     if(s.adminPass) window.adminPass = s.adminPass;
     if(typeof saveLocal === 'function') saveLocal();
     if(typeof show === 'function') show();
+    if(needPush){ isSyncing = false; await pushToSupabase(true); }
     return true;
   }catch(e){ console.log('load fail', e); }
   finally{ isSyncing = false; }
@@ -63,12 +66,7 @@ async function loadFromSupabase(){
 
 async function pushToSupabase(silent){
   var client = initSupabase();
-  if(!client){ if(!silent) alert('Supabase not configured. Check js/config.js'); return false; }
-  var phoneCount = (window.data || []).length;
-  if(phoneCount === 0 && cloudHasData){
-    await loadFromSupabase();
-    return false;
-  }
+  if(!client){ if(!silent) alert('Supabase not configured'); return false; }
   try{
     var payload = {
       savingsAccounts: window.data || [],
@@ -81,11 +79,8 @@ async function pushToSupabase(silent){
     };
     var r = await client.from('app_state').upsert({ id: 1, data: payload, updated_at: new Date().toISOString() });
     if(r.error) throw r.error;
-    if(phoneCount > 0){ cloudHasData = true; cloudCount = phoneCount; }
-    console.log('PUSH OK: ' + phoneCount);
     return true;
   }catch(e){
-    console.log('PUSH FAIL', e.message || e);
     if(!silent) alert('Push FAILED: ' + (e.message || e));
     return false;
   }
@@ -95,7 +90,6 @@ function schedulePush(){
   clearTimeout(pushTimer);
   pushTimer = setTimeout(function(){ pushToSupabase(true); }, 800);
 }
-
 function wrapSaveAll(){
   if(window.__saveAllWrapped) return;
   var orig = window.saveAll;
@@ -108,16 +102,14 @@ setTimeout(wrapSaveAll, 500);
 setTimeout(wrapSaveAll, 1500);
 
 async function restoreFromCloud(){
-  if(!confirm('Restore from Supabase cloud? This will replace this phone with cloud data.')) return;
   var ok = await loadFromSupabase();
-  alert(ok ? 'Restored: ' + (window.data||[]).length + ' records' : 'Restore failed.');
+  alert(ok ? 'Synced: ' + (window.data||[]).length + ' records on this phone' : 'Sync failed.');
 }
 async function forcePush(){
-  var found = (window.data||[]).length;
-  if(found === 0 && cloudHasData){ alert('BLOCKED: phone 0, cloud ' + cloudCount + '. Pulling cloud back.'); await loadFromSupabase(); return; }
-  if(!confirm('Force Push ' + found + ' records to Supabase?')) return;
+  if(!confirm('Sync ' + (window.data||[]).length + ' records to cloud so all phones match?')) return;
   var ok = await pushToSupabase(false);
-  alert(ok ? 'DONE! Records: ' + found : 'Push FAILED.');
+  if(ok) await loadFromSupabase();
+  alert(ok ? 'SYNCED! All phones will now show the same: ' + (window.data||[]).length + ' records' : 'Sync FAILED.');
 }
 window.forcePush = forcePush;
 window.restoreFromCloud = restoreFromCloud;
@@ -129,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function(){
     loadFromSupabase().then(function(){
       try{
         var client = initSupabase();
-        if(client) client.channel('app_state_live4').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, function(){ loadFromSupabase(); }).subscribe();
+        if(client) client.channel('app_state_match').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, function(){ loadFromSupabase(); }).subscribe();
       }catch(e){}
       setInterval(function(){ loadFromSupabase(); }, 5000);
     });
