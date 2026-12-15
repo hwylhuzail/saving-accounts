@@ -1,9 +1,10 @@
-// js/supabase.js - LIVE + CACHE-CLEAR SAFE. No key here. Key only in js/config.js
+// js/supabase.js - MERGE SAFE. Phone with data wins over empty cloud.
 let sbClient = null;
 let isSyncing = false;
 let pushTimer = null;
 let cloudHasData = false;
 let cloudCount = 0;
+let lastPushOk = false;
 
 function getCfg(){ return window.APP_CONFIG || {}; }
 function initSupabase(){
@@ -14,7 +15,7 @@ function initSupabase(){
     if(sbClient) return sbClient;
     sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
     return sbClient;
-  }catch(e){ return null; }
+  }catch(e){ console.log('init fail', e); return null; }
 }
 
 async function loadFromSupabase(){
@@ -25,26 +26,43 @@ async function loadFromSupabase(){
   try{
     const { data, error } = await client.from('app_state').select('data').eq('id', 1).maybeSingle();
     if(error) throw error;
-    if(data && data.data){
-      const s = data.data;
-      const arr = Array.isArray(s.savingsAccounts) ? s.savingsAccounts : [];
-      cloudCount = arr.length;
-      cloudHasData = arr.length > 0;
-      // Only overwrite phone if cloud has data OR phone is also empty and cloud is empty
-      // Never overwrite a phone that has data with an empty cloud
-      const phoneCount = (window.data || []).length;
-      if(arr.length > 0 || phoneCount === 0){
-        if(Array.isArray(s.savingsAccounts)) window.data = s.savingsAccounts;
-        if(s.savingsPersonShots) window.personShots = s.savingsPersonShots;
-        if(Array.isArray(s.savingsGoals)) window.goals = s.savingsGoals;
-        if(typeof s.announceText === 'string') window.announcements = s.announceText;
-        if(typeof s.meetingDate === 'string') window.meetingDate = s.meetingDate;
-        if(Array.isArray(s.auditLogs)) window.auditLogs = s.auditLogs;
-        if(typeof saveLocal === 'function') saveLocal();
-        if(typeof show === 'function') show();
+    const phoneCount = (window.data || []).length;
+    // Cloud empty?
+    if(!data || !data.data || !Array.isArray(data.data.savingsAccounts) || data.data.savingsAccounts.length === 0){
+      cloudHasData = false; cloudCount = 0;
+      // CRITICAL FIX: if phone has data and cloud is empty, PUSH phone, do NOT overwrite phone
+      if(phoneCount > 0){
+        console.log('Cloud empty, phone has ' + phoneCount + ' - pushing phone to cloud');
+        isSyncing = false;
+        await pushToSupabase(true);
+        return true;
       }
+      // Both empty, nothing to do
       return true;
     }
+    // Cloud has data
+    const s = data.data;
+    const cloudArr = s.savingsAccounts || [];
+    cloudHasData = cloudArr.length > 0;
+    cloudCount = cloudArr.length;
+    // If phone has data and cloud has DIFFERENT data, keep the one with more records
+    // Do NOT overwrite phone with cloud if phone has more
+    if(phoneCount > 0 && phoneCount >= cloudArr.length){
+      console.log('Phone has ' + phoneCount + ', cloud has ' + cloudArr.length + ' - keeping phone, pushing it');
+      isSyncing = false;
+      await pushToSupabase(true);
+      return true;
+    }
+    // Only here: cloud has more than phone, pull cloud
+    if(Array.isArray(s.savingsAccounts)) window.data = s.savingsAccounts;
+    if(s.savingsPersonShots) window.personShots = s.savingsPersonShots;
+    if(Array.isArray(s.savingsGoals)) window.goals = s.savingsGoals;
+    if(typeof s.announceText === 'string') window.announcements = s.announceText;
+    if(typeof s.meetingDate === 'string') window.meetingDate = s.meetingDate;
+    if(Array.isArray(s.auditLogs)) window.auditLogs = s.auditLogs;
+    if(typeof saveLocal === 'function') saveLocal();
+    if(typeof show === 'function') show();
+    return true;
   }catch(e){ console.log('load fail', e); }
   finally{ isSyncing = false; }
   return false;
@@ -52,12 +70,10 @@ async function loadFromSupabase(){
 
 async function pushToSupabase(silent){
   const client = initSupabase();
-  if(!client) return false;
+  if(!client){ if(!silent) alert('Supabase not configured. Check js/config.js'); return false; }
   const phoneCount = (window.data || []).length;
-  // CACHE-CLEAR PROTECTION: never push empty phone over cloud that has data
   if(phoneCount === 0 && cloudHasData){
-    console.log('BLOCKED: phone empty, cloud has ' + cloudCount + ' - not overwriting cloud');
-    if(!silent) alert('Blocked: This phone is empty after clear cache. Not overwriting cloud. Pulling cloud data back...');
+    console.log('BLOCKED empty push over cloud ' + cloudCount);
     await loadFromSupabase();
     return false;
   }
@@ -73,9 +89,16 @@ async function pushToSupabase(silent){
     };
     const { error } = await client.from('app_state').upsert({ id: 1, data: payload, updated_at: new Date().toISOString() });
     if(error) throw error;
+    lastPushOk = true;
     if(phoneCount > 0){ cloudHasData = true; cloudCount = phoneCount; }
+    console.log('PUSH OK: ' + phoneCount);
     return true;
-  }catch(e){ console.log('push fail', e); return false; }
+  }catch(e){
+    lastPushOk = false;
+    console.log('PUSH FAIL', e.message || e);
+    if(!silent) alert('Push FAILED: ' + (e.message || e) + '\nCheck Supabase > Table Editor > app_state > RLS is OFF or policy allows insert/update.');
+    return false;
+  }
 }
 
 function schedulePush(){
@@ -90,58 +113,38 @@ function schedulePush(){
     else if(typeof saveLocal === 'function') saveLocal();
     schedulePush();
   };
-  const origLocal = window.saveLocal;
-  if(origLocal){
-    window.saveLocal = function(){
-      // If phone just cleared and cloud has data, do not let saveLocal create empty cloud push
-      origLocal();
-      schedulePush();
-    };
-  }
 })();
 
-// Manual restore button - pulls cloud back even if phone is empty
 async function restoreFromCloud(){
   if(!confirm('Restore from Supabase cloud? This will replace this phone with cloud data.')) return;
   const ok = await loadFromSupabase();
-  alert(ok ? 'Restored from cloud: ' + (window.data || []).length + ' records' : 'Restore failed. Check internet / Supabase.');
+  alert(ok ? 'Restored: ' + (window.data||[]).length + ' records' : 'Restore failed.');
 }
-
 async function forcePush(){
-  const found = (window.data || []).length;
-  if(found === 0 && cloudHasData){
-    alert('BLOCKED: This phone has 0, but cloud has ' + cloudCount + '. I will pull cloud back instead of deleting it.');
-    await loadFromSupabase();
-    return;
-  }
-  if(!confirm('Force Push ' + found + ' records from THIS phone to Supabase? This will OVERWRITE Supabase.')) return;
+  const found = (window.data||[]).length;
+  if(found === 0 && cloudHasData){ alert('BLOCKED: phone 0, cloud ' + cloudCount + '. Pulling cloud back.'); await loadFromSupabase(); return; }
+  if(!confirm('Force Push ' + found + ' records to Supabase?')) return;
   const ok = await pushToSupabase(false);
-  alert(ok ? 'DONE! app_state OK. Records OK: ' + found + ' Failed: 0' : 'Push FAILED.');
-  await loadFromSupabase();
+  alert(ok ? 'DONE! Records: ' + found : 'Push FAILED.');
 }
 window.forcePush = forcePush;
 window.restoreFromCloud = restoreFromCloud;
 window.loadFromSupabase = loadFromSupabase;
 window.pushToSupabase = pushToSupabase;
 
-// On open: FIRST pull from cloud, THEN show. This is what makes clear-cache safe.
 document.addEventListener('DOMContentLoaded', function(){
   setTimeout(function(){
     loadFromSupabase().then(function(){
       try{
         const client = initSupabase();
-        if(client){
-          client.channel('app_state_live2').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, function(){ loadFromSupabase(); }).subscribe();
-        }
+        if(client) client.channel('app_state_live3').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state' }, function(){ loadFromSupabase(); }).subscribe();
       }catch(e){}
       setInterval(function(){ loadFromSupabase(); }, 5000);
-      // Add Restore button if Downloads section exists
       const dl = document.getElementById('sec-downloads');
       if(dl && !document.getElementById('restoreCloudBtn')){
         const b = document.createElement('button');
         b.id = 'restoreCloudBtn';
         b.innerText = 'Restore From Cloud (After Clear Cache)';
-        b.className = 'btn-blue';
         b.style.cssText = 'width:100%;margin:8px 0;padding:12px;background:#2563eb;color:#fff;border:none;border-radius:10px;font-weight:bold';
         b.onclick = restoreFromCloud;
         dl.prepend(b);
