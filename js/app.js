@@ -33,6 +33,7 @@ function saveLocal(){
   localStorage.setItem('meetingDate', meetingDate);
   localStorage.setItem('adminPass', adminPass);
 }
+// FIXED: This is the ONLY save function the app calls. supabase.js wraps this one.
 async function saveAll(){ saveLocal(); }
 
 // === NAV ===
@@ -100,7 +101,7 @@ function changeAdminPass(){
   const np = (document.getElementById('newPassInput').value || '').trim();
   if(!np) return alert('Type new password');
   adminPass = np;
-  saveLocal();
+  saveAll();
   alert('Password changed');
 }
 
@@ -176,7 +177,7 @@ async function saveRecord(){
     data.push({name, phone, amount, date: dateVal, photo, ref: 'REF-' + Date.now() + '-' + Math.floor(Math.random()*1000)});
     auditLogs.push({action:'Added', name, amount, date: new Date().toISOString()});
   }
-  saveLocal();
+  await saveAll();
   cancelEdit();
   show();
   alert('Saved: ' + name + ' - ' + amount.toLocaleString() + ' UGX');
@@ -202,7 +203,7 @@ function deleteRecord(idx){
   const r = data[idx];
   auditLogs.push({action:'Deleted', name: r ? r.name : '', amount: r ? r.amount : 0, date: new Date().toISOString()});
   data.splice(idx, 1);
-  saveLocal();
+  saveAll();
   show();
 }
 function registerMember(){
@@ -211,7 +212,7 @@ function registerMember(){
   const p = (document.getElementById('newMemberPhone').value || '').trim();
   if(!n || !p) return alert('Type name and phone');
   data.push({name:n, phone:p, amount:0, date: new Date().toISOString().slice(0,10), photo:'', ref:'MEMBER-' + Date.now()});
-  saveLocal();
+  saveAll();
   document.getElementById('newMemberName').value = '';
   document.getElementById('newMemberPhone').value = '';
   show();
@@ -222,7 +223,7 @@ function deleteMember(name){
   if(!confirm('Delete ALL records for ' + name + '?')) return;
   data = data.filter(function(r){ return r.name !== name; });
   delete personShots[name];
-  saveLocal();
+  saveAll();
   show();
 }
 
@@ -233,7 +234,7 @@ function saveGoal(){
   const title = (document.getElementById('newGoalTitle').value || 'Group Savings Goal').trim();
   if(!target) return alert('Type target');
   goals = [{title, target}];
-  saveLocal();
+  saveAll();
   show();
 }
 function saveAnnouncement(){
@@ -242,11 +243,10 @@ function saveAnnouncement(){
   const m = document.getElementById('meetingInput').value || '';
   if(a) announcements = a;
   if(m) meetingDate = m;
-  saveLocal();
+  saveAll();
   show();
   alert('Saved');
 }
-
 // === DISPLAY ===
 function fmt(n){ return (Number(n) || 0).toLocaleString() + ' UGX'; }
 function filteredRecords(){
@@ -330,8 +330,7 @@ function show(){
     const sorted = names.sort(function(a,b){ return per[b].total - per[a].total; });
     const perHtml = sorted.map(function(n){
       const p = per[n];
-      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + '</b> • ' + (p.phone||'') + '<br><b style="color:#0f7a4d">' + fmt(p.total) + '</b> • ' + p.count + ' deposits<br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';
-    }).join('') || '<p class="center-note">No members yet.</p>';
+      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + '</b> • ' + (p.phone||'') + '<br><b style="color:#0f7a4d">' + fmt(p.total) + '</b> • ' + p.count + ' deposits<br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';    }).join('') || '<p class="center-note">No members yet.</p>';
     const pp = document.getElementById('perPerson'); if(pp) pp.innerHTML = perHtml;
     const pp2 = document.getElementById('perPerson2'); if(pp2) pp2.innerHTML = perHtml;
     const lbEl = document.getElementById('leaderboard');
@@ -471,7 +470,7 @@ function compressAllOldScreenshots(){
   if(!isAdmin) return alert('Admin only');
   let changed = 0;
   data.forEach(function(r){ if(r.photo && r.photo.length > 50000){ r.photo = ''; changed++; } });
-  saveLocal(); show();
+  saveAll(); show();
   alert('Compressed / cleared ' + changed + ' large photos. Money safe.');
 }
 async function deleteAllScreenshotsSite(){
@@ -479,7 +478,7 @@ async function deleteAllScreenshotsSite(){
   if(!confirm('Delete ALL screenshots from site? Money will NOT be deleted.')) return;
   personShots = {};
   data.forEach(function(r){ r.photo = ''; });
-  saveLocal(); show();
+  saveAll(); show();
   alert('All screenshots removed. Money safe.');
 }
 async function deleteAllRecordsSite(){
@@ -487,7 +486,7 @@ async function deleteAllRecordsSite(){
   if(prompt('Type DELETE to delete ALL records:') !== 'DELETE') return alert('Cancelled');
   if(!confirm('Delete ALL records? Money + screenshots gone. Cannot be undone unless you have a backup.')) return;
   data = []; personShots = {};
-  saveLocal(); show();
+  saveAll(); show();
   alert('All records deleted from site.');
 }
 
@@ -508,7 +507,7 @@ document.addEventListener('DOMContentLoaded', function(){
           if(b.meetingDate) meetingDate = b.meetingDate;
           if(b.auditLogs) auditLogs = b.auditLogs;
           if(b.adminPass) adminPass = b.adminPass;
-          saveLocal(); show();
+          saveAll(); show();
           alert('Backup restored: ' + data.length + ' records');
         }catch(e){ alert('Restore failed: ' + e.message); }
       };
