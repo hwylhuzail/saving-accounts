@@ -33,8 +33,35 @@ function saveLocal(){
   localStorage.setItem('meetingDate', meetingDate);
   localStorage.setItem('adminPass', adminPass);
 }
-// FIXED: This is the ONLY save function the app calls. supabase.js wraps this one.
 async function saveAll(){ saveLocal(); }
+
+// === NEW: BADGES + MEMBER IDS + ECO - calculated only, never overwrites saved data ===
+function getMemberIds(){
+  const ids = {};
+  let n = 0;
+  data.forEach(function(r){
+    if(r && r.name && !ids[r.name]){
+      n++;
+      ids[r.name] = 'NS-' + String(n).padStart(3,'0');
+    }
+  });
+  return ids;
+}
+function getBadge(rank, total){
+  if(rank === 0) return 'GOLD';
+  if(rank === 1) return 'SILVER';
+  return 'BRONZE';
+}
+function getEco(total){
+  if(total >= 50000) return 'Sprout';
+  if(total >= 20000) return 'Seedling';
+  return 'Seedling';
+}
+function getBadgeColor(badge){
+  if(badge === 'GOLD') return '#f59e0b';
+  if(badge === 'SILVER') return '#94a3b8';
+  return '#d97706';
+}
 
 // === NAV ===
 function toggleMenu(){
@@ -294,6 +321,7 @@ function show(){
       if(d.getFullYear() === now.getFullYear()) year += a;
     });
     const names = Object.keys(per);
+    const ids = getMemberIds();
     const setText = function(id, txt){ const el = document.getElementById(id); if(el) el.innerText = txt; };
     setText('grandTotal', fmt(grand));
     setText('memberCount', names.length + ' Members • ' + data.length + ' Deposits');
@@ -328,15 +356,32 @@ function show(){
       const ap = document.getElementById('landingAnnouncePreview'); if(ap) ap.innerText = announcements;
     }
     const sorted = names.sort(function(a,b){ return per[b].total - per[a].total; });
-    const perHtml = sorted.map(function(n){
+    // NEW: Per-person cards now show ID + Badge + Eco
+    const perHtml = sorted.map(function(n, i){
       const p = per[n];
-      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + '</b> • ' + (p.phone||'') + '<br><b style="color:#0f7a4d">' + fmt(p.total) + '</b> • ' + p.count + ' deposits<br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';    }).join('') || '<p class="center-note">No members yet.</p>';
+      const badge = getBadge(i, p.total);
+      const eco = getEco(p.total);
+      const color = getBadgeColor(badge);
+      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + ' - ' + badge + ' | Eco: ' + eco + '</b> • ' + (p.phone||'') + '<br><small>' + (ids[n]||'') + ' | ' + fmt(p.total) + ' • ' + p.count + ' deposits</small><br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';
+    }).join('') || '<p class="center-note">No members yet.</p>';
     const pp = document.getElementById('perPerson'); if(pp) pp.innerHTML = perHtml;
     const pp2 = document.getElementById('perPerson2'); if(pp2) pp2.innerHTML = perHtml;
+    // NEW: Top Savers with rank circle + badge + Eco + progress bar like screenshot
     const lbEl = document.getElementById('leaderboard');
-    if(lbEl) lbEl.innerHTML = sorted.slice(0,5).map(function(n,i){ return '<p>' + (i+1) + '. ' + n + ' — ' + fmt(per[n].total) + '</p>'; }).join('') || '<p>No savers yet.</p>';
+    if(lbEl) lbEl.innerHTML = sorted.map(function(n,i){
+      const badge = getBadge(i, per[n].total);
+      const eco = getEco(per[n].total);
+      const color = getBadgeColor(badge);
+      return '<div style="display:flex;align-items:center;gap:10px;padding:10px;background:#0f3d2e;border-radius:12px;margin:6px 0;color:#fff">'
+        + '<span style="width:32px;height:32px;border-radius:50%;background:' + color + ';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold">' + (i+1) + '</span>'
+        + '<div style="flex:1"><b>' + n + ' - ' + badge + ' | Eco: ' + eco + '</b><br><small>' + (ids[n]||'') + ' | ' + fmt(per[n].total) + '</small>'
+        + '<div style="height:6px;background:#ffffff33;border-radius:99px;margin-top:6px"><i style="display:block;height:6px;width:' + Math.min(100, Math.round(per[n].total/70000*100)) + '%;background:' + color + ';border-radius:99px"></i></div></div></div>';
+    }).join('') || '<p>No savers yet.</p>';
     const top3 = document.getElementById('landingTop3');
-    if(top3) top3.innerHTML = sorted.slice(0,3).map(function(n,i){ return '<p>' + (i+1) + '. ' + n + ' — ' + fmt(per[n].total) + '</p>'; }).join('') || '<p class="center-note">No savers yet.</p>';
+    if(top3) top3.innerHTML = sorted.slice(0,3).map(function(n,i){
+      const badge = getBadge(i, per[n].total);
+      return '<p><b>' + (i+1) + '. ' + n + ' - ' + badge + ' | Eco: ' + getEco(per[n].total) + '</b><br><small>' + (ids[n]||'') + ' | ' + fmt(per[n].total) + '</small></p>';
+    }).join('') || '<p class="center-note">No savers yet.</p>';
     const af = document.getElementById('activityFeed');
     if(af) af.innerHTML = data.slice(-5).reverse().map(function(r){ return '<p>' + r.name + ' saved ' + fmt(r.amount) + ' • ' + r.date + '</p>'; }).join('') || '<p>No activity yet.</p>';
     const la = document.getElementById('landingActivity');
@@ -385,12 +430,15 @@ function updateLanding(){
 }
 function findMyTotal(){
   try{
-    const q = (document.getElementById('findInput').value||'').toLowerCase().trim();
+    const qRaw = (document.getElementById('findInput').value||'').trim();
+    const q = qRaw.toLowerCase();
     const box = document.getElementById('findResult');
     if(!q){ box.innerHTML='<small style="color:#64748b">Your total will show here.</small>'; return; }
-    let total = 0, found = null, count = 0;
-    data.forEach(function(r){ if(!r||!r.name) return; if(r.name.toLowerCase().includes(q) || String(r.phone||'').includes(q)){ total += Number(r.amount)||0; found = r.name; count++; } });
-    box.innerHTML = found ? '<b>'+found+'</b><br><b style="color:#0f7a4d">'+fmt(total)+'</b> • '+count+' deposits' : '<small>No member found.</small>';
+    // NEW: Search by NS-001 ID too
+    const ids = getMemberIds();
+    let total = 0, found = null, count = 0, foundId = '';
+    data.forEach(function(r){ if(!r||!r.name) return; const mid = ids[r.name]||''; if(r.name.toLowerCase().includes(q) || String(r.phone||'').includes(q) || mid.toLowerCase() === q){ total += Number(r.amount)||0; found = r.name; foundId = mid; count++; } });
+    box.innerHTML = found ? '<b>'+found+'</b><br><small>'+foundId+'</small><br><b style="color:#0f7a4d">'+fmt(total)+'</b> • '+count+' deposits' : '<small>No member found.</small>';
   }catch(e){}
 }
 function shareWhatsApp(){
@@ -398,16 +446,21 @@ function shareWhatsApp(){
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 function referMember(){ shareWhatsApp(); }
-
 // === PROFILE / VIEWER ===
 function showProfile(name){
   const recs = data.filter(function(r){ return r.name === name; });
   const total = recs.reduce(function(s,r){ return s + (Number(r.amount)||0); }, 0);
   const m = document.getElementById('profileModal');
   if(!m) return;
-  document.getElementById('profileName').innerText = name;
-  document.getElementById('profilePhone').innerText = recs[0] ? recs[0].phone : '';
-  document.getElementById('profileTotal').innerText = 'Total: ' + fmt(total) + ' • ' + recs.length + ' deposits';
+  const ids = getMemberIds();
+  // NEW: Rank + Badge + Eco in profile
+  const sortedNames = Object.keys((function(){ const p={}; data.forEach(function(r){ if(r&&r.name) p[r.name]=(p[r.name]||0)+(Number(r.amount)||0); }); return p; })()).sort(function(a,b){ const p={}; data.forEach(function(r){ if(r&&r.name) p[r.name]=(p[r.name]||0)+(Number(r.amount)||0); }); return p[b]-p[a]; });
+  const rank = sortedNames.indexOf(name);
+  const badge = rank >= 0 ? getBadge(rank, total) : 'BRONZE';
+  const eco = getEco(total);
+  document.getElementById('profileName').innerText = name + ' - ' + badge + ' | Eco: ' + eco;
+  document.getElementById('profilePhone').innerText = (recs[0] ? recs[0].phone : '') + ' • ' + (ids[name]||'');
+  document.getElementById('profileTotal').innerText = 'Total: ' + fmt(total) + ' • ' + recs.length + ' deposits • Rank #' + (rank+1);
   document.getElementById('profileHistory').innerHTML = recs.map(function(r){ return '<p>' + r.date + ' — ' + fmt(r.amount) + ' • ' + (r.ref||'') + '</p>'; }).join('');
   const shots = personShots[name] || [];
   document.getElementById('profileShots').innerHTML = shots.map(function(s){ return '<img src="' + s + '" style="width:80px;height:80px;object-fit:cover;border-radius:8px;margin:4px">'; }).join('');
