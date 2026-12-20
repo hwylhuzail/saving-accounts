@@ -1,4 +1,4 @@
-const ADMIN_PIN = "CHANGE_ME";
+const ADMIN_PIN = "1234";
 let sb = null, members=[], savings=[], goals=[], anns=[];
 let role = sessionStorage.getItem('role') || '';
 let myId = sessionStorage.getItem('myId') || '';
