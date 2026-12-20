@@ -11,6 +11,7 @@ let adminPass = '1234';
 let isAdmin = false;
 let editingIndex = -1;
 let chartObj = null;
+let currentGoalPerson = '';
 
 function safeParse(v, fallback){
   try{ const p = JSON.parse(v); return p == null ? fallback : p; }catch(e){ return fallback; }
@@ -61,6 +62,77 @@ function getBadgeColor(badge){
   if(badge === 'GOLD') return '#f59e0b';
   if(badge === 'SILVER') return '#94a3b8';
   return '#d97706';
+}
+
+// === NEW: PER-PERSON GOALS + REAL SVG ICONS ===
+const GOAL_ICONS = {
+  house: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+  boda: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M5.5 17.5L9 9h5l3 8.5M9 9L12 3h3l-1 6"/></svg>',
+  school: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L1 8l11 5 11-5-11-5z"/><path d="M6 10v6c0 1.5 2.7 3 6 3s6-1.5 6-3v-6"/><path d="M22 8v6"/></svg>',
+  business: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="1"/><path d="M3 11h18M7 21v-6h10v6M7 7V3h10v4"/></svg>',
+  land: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20V8l6-4 6 4v12"/><path d="M10 20v-6h4v6"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+  fees: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>',
+  wedding: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+  money: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>'
+};
+function escName(s){ return String(s||'').replace(/'/g,"\\'"); }
+function getPersonTotal(name){
+  return data.reduce(function(sum,r){ return sum + (r && r.name===name ? (Number(r.amount)||0) : 0); }, 0);
+}
+function getGoalForPerson(name){
+  return goals.find(function(g){ return g && g.person === name; }) || null;
+}
+function getGroupGoal(){
+  return goals.find(function(g){ return g && !g.person; }) || null;
+}
+function goalIconSVG(icon){ return GOAL_ICONS[icon] || GOAL_ICONS.target; }
+function renderPersonGoalHTML(name){
+  const g = getGoalForPerson(name);
+  const saved = getPersonTotal(name);
+  if(!g){
+    return '<div style="margin-top:8px;background:#f1f5f9;padding:8px;border-radius:10px"><small>🎯 No personal goal yet</small><br>' + (isAdmin ? '<button type="button" class="btn-blue" onclick="openPersonGoalModal(\''+escName(name)+'\')">+ Add Goal</button>' : '<small>Ask Admin to add your goal</small>') + '</div>';
+  }
+  const pct = g.target > 0 ? Math.min(100, Math.round(saved / g.target * 100)) : 0;
+  const left = Math.max(0, Number(g.target||0) - saved);
+  return '<div style="margin-top:8px;background:#ecfdf5;border:1px solid #bbf7d0;padding:10px;border-radius:12px">'
+    + '<div style="display:flex;gap:8px;align-items:center;color:#065f46"><span style="display:flex">'+goalIconSVG(g.icon)+'</span><div style="flex:1"><b>'+(g.title||'Goal')+'</b><br><small>'+fmt(saved)+' / '+fmt(g.target)+' • '+pct+'% • Left: '+fmt(left)+(g.deadline ? ' • By: '+g.deadline : '')+'</small>'
+    + '<div style="height:8px;background:#d1fae5;border-radius:99px;margin-top:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#16a34a;border-radius:99px"></div></div></div></div>'
+    + (isAdmin ? '<div style="margin-top:6px"><button type="button" class="btn-blue" onclick="openPersonGoalModal(\''+escName(name)+'\')">Edit Goal</button> <button type="button" class="btn-red" onclick="deletePersonGoal(\''+escName(name)+'\')">Delete Goal</button></div>' : '') + '</div>';
+}
+function openPersonGoalModal(name){
+  if(!isAdmin) return alert('Admin only');
+  currentGoalPerson = name;
+  const g = getGoalForPerson(name);
+  const t = document.getElementById('personGoalTitle'); if(t) t.value = g ? g.title : '';
+  const tg = document.getElementById('personGoalTarget'); if(tg) tg.value = g ? g.target : '';
+  const ic = document.getElementById('personGoalIcon'); if(ic) ic.value = g ? g.icon : 'target';
+  const dl = document.getElementById('personGoalDeadline'); if(dl) dl.value = g ? (g.deadline||'') : '';
+  const nm = document.getElementById('personGoalName'); if(nm) nm.innerText = name;
+  const m = document.getElementById('personGoalModal'); if(m) m.classList.remove('hidden');
+}
+function closePersonGoalModal(){ const m = document.getElementById('personGoalModal'); if(m) m.classList.add('hidden'); }
+function savePersonGoal(){
+  if(!isAdmin) return alert('Admin only');
+  const title = (document.getElementById('personGoalTitle').value || '').trim();
+  const target = Number(document.getElementById('personGoalTarget').value || 0);
+  const icon = document.getElementById('personGoalIcon').value || 'target';
+  const deadline = document.getElementById('personGoalDeadline').value || '';
+  if(!currentGoalPerson) return alert('No person selected');
+  if(!title) return alert('Type goal title');
+  if(!target || target < 1000) return alert('Target must be 1,000+ UGX');
+  const existing = getGoalForPerson(currentGoalPerson);
+  if(existing){ existing.title=title; existing.target=target; existing.icon=icon; existing.deadline=deadline; }
+  else { goals.push({person: currentGoalPerson, title: title, target: target, icon: icon, deadline: deadline}); }
+  saveAll(); closePersonGoalModal(); show();
+  alert('Goal saved for ' + currentGoalPerson);
+}
+function deletePersonGoal(name){
+  if(!isAdmin) return alert('Admin only');
+  if(!confirm('Delete goal for ' + name + '? Savings will NOT be deleted.')) return;
+  goals = goals.filter(function(g){ return !(g && g.person === name); });
+  saveAll(); show();
 }
 
 // === NAV ===
@@ -131,7 +203,6 @@ function changeAdminPass(){
   saveAll();
   alert('Password changed');
 }
-
 // === ADD / EDIT ===
 function openAddForm(){
   if(!isAdmin){ alert('Admin only. Login as Admin first to add savings.'); return; }
@@ -249,6 +320,7 @@ function deleteMember(name){
   if(!isAdmin) return alert('Admin only');
   if(!confirm('Delete ALL records for ' + name + '?')) return;
   data = data.filter(function(r){ return r.name !== name; });
+  goals = goals.filter(function(g){ return !(g && g.person === name); });
   delete personShots[name];
   saveAll();
   show();
@@ -260,7 +332,9 @@ function saveGoal(){
   const target = Number(document.getElementById('goalTarget').value || 0);
   const title = (document.getElementById('newGoalTitle').value || 'Group Savings Goal').trim();
   if(!target) return alert('Type target');
-  goals = [{title, target}];
+  // UPDATED: keep per-person goals, only replace group goal
+  goals = goals.filter(function(g){ return g && g.person; });
+  goals.push({title: title, target: target});
   saveAll();
   show();
 }
@@ -290,8 +364,7 @@ function filteredRecords(){
     list = list.filter(function(r){ const d = new Date(r.date); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); });
   }
   if(df === 'lastmonth'){
-    const lm = new Date(now.getFullYear(), now.getMonth()-1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lm = new Date(now.getFullYear(), now.getMonth()-1, 1);    const end = new Date(now.getFullYear(), now.getMonth(), 1);
     list = list.filter(function(r){ const d = new Date(r.date); return d >= lm && d < end; });
   }
   if(minA) list = list.filter(function(r){ return Number(r.amount) >= minA; });
@@ -342,7 +415,15 @@ function show(){
     setText('landingMembers', names.length);
     setText('landingToday', fmt(today));
     setText('landingMeetingText', meetingDate || 'Not set yet');
-    if(goals[0]){
+    const groupGoal = getGroupGoal();
+    if(groupGoal){
+      const pct = Math.min(100, Math.round(grand / groupGoal.target * 100));
+      const gb = document.getElementById('goalBar'); if(gb) gb.style.width = pct + '%';
+      const lb = document.getElementById('landingGoalBar'); if(lb) lb.style.width = pct + '%';
+      setText('goalText', groupGoal.title + ': ' + fmt(grand) + ' / ' + fmt(groupGoal.target) + ' (' + pct + '%)');
+      setText('landingGoalText', groupGoal.title + ': ' + fmt(grand) + ' / ' + fmt(groupGoal.target) + ' (' + pct + '%)');
+      const gl = document.getElementById('goalsList'); if(gl) gl.innerHTML = '<p>' + groupGoal.title + ' — ' + fmt(groupGoal.target) + '</p>';
+    } else if(goals[0] && !goals[0].person){
       const pct = Math.min(100, Math.round(grand / goals[0].target * 100));
       const gb = document.getElementById('goalBar'); if(gb) gb.style.width = pct + '%';
       const lb = document.getElementById('landingGoalBar'); if(lb) lb.style.width = pct + '%';
@@ -356,13 +437,13 @@ function show(){
       const ap = document.getElementById('landingAnnouncePreview'); if(ap) ap.innerText = announcements;
     }
     const sorted = names.sort(function(a,b){ return per[b].total - per[a].total; });
-    // NEW: Per-person cards now show ID + Badge + Eco
+    // UPDATED: Per-person cards now show ID + Badge + Eco + Per-person Goal with SVG
     const perHtml = sorted.map(function(n, i){
       const p = per[n];
       const badge = getBadge(i, p.total);
       const eco = getEco(p.total);
       const color = getBadgeColor(badge);
-      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + ' - ' + badge + ' | Eco: ' + eco + '</b> • ' + (p.phone||'') + '<br><small>' + (ids[n]||'') + ' | ' + fmt(p.total) + ' • ' + p.count + ' deposits</small><br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';
+      return '<div class="card" style="margin:6px 0"><b style="cursor:pointer" onclick="showProfile(\'' + n.replace(/'/g,"\\'") + '\')">' + n + ' - ' + badge + ' | Eco: ' + eco + '</b> • ' + (p.phone||'') + '<br><small>' + (ids[n]||'') + ' | ' + fmt(p.total) + ' • ' + p.count + ' deposits</small>' + renderPersonGoalHTML(n) + '<br><button type="button" class="btn-green" onclick="addMoneyToPerson(\'' + n.replace(/'/g,"\\'") + '\',\'' + (p.phone||'') + '\')">Add Money</button> ' + (isAdmin ? '<button type="button" class="btn-red" onclick="deleteMember(\'' + n.replace(/'/g,"\\'") + '\')">Delete Member</button>' : '') + '</div>';
     }).join('') || '<p class="center-note">No members yet.</p>';
     const pp = document.getElementById('perPerson'); if(pp) pp.innerHTML = perHtml;
     const pp2 = document.getElementById('perPerson2'); if(pp2) pp2.innerHTML = perHtml;
@@ -434,7 +515,6 @@ function findMyTotal(){
     const q = qRaw.toLowerCase();
     const box = document.getElementById('findResult');
     if(!q){ box.innerHTML='<small style="color:#64748b">Your total will show here.</small>'; return; }
-    // NEW: Search by NS-001 ID too
     const ids = getMemberIds();
     let total = 0, found = null, count = 0, foundId = '';
     data.forEach(function(r){ if(!r||!r.name) return; const mid = ids[r.name]||''; if(r.name.toLowerCase().includes(q) || String(r.phone||'').includes(q) || mid.toLowerCase() === q){ total += Number(r.amount)||0; found = r.name; foundId = mid; count++; } });
@@ -453,7 +533,6 @@ function showProfile(name){
   const m = document.getElementById('profileModal');
   if(!m) return;
   const ids = getMemberIds();
-  // NEW: Rank + Badge + Eco in profile
   const sortedNames = Object.keys((function(){ const p={}; data.forEach(function(r){ if(r&&r.name) p[r.name]=(p[r.name]||0)+(Number(r.amount)||0); }); return p; })()).sort(function(a,b){ const p={}; data.forEach(function(r){ if(r&&r.name) p[r.name]=(p[r.name]||0)+(Number(r.amount)||0); }); return p[b]-p[a]; });
   const rank = sortedNames.indexOf(name);
   const badge = rank >= 0 ? getBadge(rank, total) : 'BRONZE';
@@ -462,6 +541,8 @@ function showProfile(name){
   document.getElementById('profilePhone').innerText = (recs[0] ? recs[0].phone : '') + ' • ' + (ids[name]||'');
   document.getElementById('profileTotal').innerText = 'Total: ' + fmt(total) + ' • ' + recs.length + ' deposits • Rank #' + (rank+1);
   document.getElementById('profileHistory').innerHTML = recs.map(function(r){ return '<p>' + r.date + ' — ' + fmt(r.amount) + ' • ' + (r.ref||'') + '</p>'; }).join('');
+  const pg = document.getElementById('profileGoal');
+  if(pg) pg.innerHTML = renderPersonGoalHTML(name);
   const shots = personShots[name] || [];
   document.getElementById('profileShots').innerHTML = shots.map(function(s){ return '<img src="' + s + '" style="width:80px;height:80px;object-fit:cover;border-radius:8px;margin:4px">'; }).join('');
   const btn = document.getElementById('profileStatementBtn');
@@ -492,7 +573,6 @@ function printStatement(name){
   w.document.write('<h2>Statement - ' + name + '</h2><p>Total: ' + fmt(total) + '</p>' + recs.map(function(r){ return '<p>' + r.date + ' — ' + fmt(r.amount) + ' • ' + (r.ref||'') + '</p>'; }).join(''));
   w.document.close(); w.print();
 }
-
 // === DOWNLOADS ===
 function downloadCSV(){
   let csv = 'Name,Phone,Amount,Date,Ref\n';
@@ -503,8 +583,7 @@ function downloadCSV(){
 }
 function downloadPDF(){
   try{
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
+    const { jsPDF } = window.jspdf;    const doc = new jsPDF();
     doc.text('Nakawuka Ssakabusolo - Savings Report', 10, 10);
     let y = 20;
     let grand = 0;
@@ -542,7 +621,6 @@ async function deleteAllRecordsSite(){
   saveAll(); show();
   alert('All records deleted from site.');
 }
-
 // === RESTORE ===
 document.addEventListener('DOMContentLoaded', function(){
   const picker = document.getElementById('restorePicker');
@@ -568,7 +646,6 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 });
-
 // === INIT ===
 loadAll();
 document.addEventListener('DOMContentLoaded', function(){
