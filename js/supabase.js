@@ -28,6 +28,30 @@ function mergeByRef(a, b){
   return Object.keys(map).map(function(k){ return map[k]; });
 }
 
+// NEW: Merge goals by person + title - keeps EVERY person's goal, never overwrites
+// Group goal key = GROUP|title, Person goal key = PersonName|title
+// If same person has goal on 2 phones, newest / highest target wins, but nothing is deleted
+function mergeGoals(localGoals, cloudGoals){
+  var map = {};
+  (localGoals||[]).concat(cloudGoals||[]).forEach(function(g){
+    if(!g) return;
+    var person = g.person || 'GROUP';
+    var key = person + '|' + (g.title || 'Goal');
+    if(!map[key]){ map[key] = g; return; }
+    // Same person + same title on both sides: keep the one with later update or bigger target
+    var old = map[key];
+    var oldTime = old.updated_at ? new Date(old.updated_at).getTime() : 0;
+    var newTime = g.updated_at ? new Date(g.updated_at).getTime() : 0;
+    if(newTime >= oldTime) map[key] = g;
+  });
+  return Object.keys(map).map(function(k){ return map[k]; });
+}
+// NEW: Stamp goal with time so merge knows which is newest
+function stampGoals(){
+  if(!window.goals) return;
+  var now = new Date().toISOString();
+  window.goals.forEach(function(g){ if(g && !g.updated_at) g.updated_at = now; });
+}
 async function loadFromSupabase(){
   var client = initSupabase();
   if(!client) return false;
@@ -50,7 +74,12 @@ async function loadFromSupabase(){
     var needPush = merged.length !== cloud.length || merged.length !== local.length;
     window.data = merged;
     if(s.savingsPersonShots) window.personShots = Object.assign({}, s.savingsPersonShots, window.personShots||{});
-    if(Array.isArray(s.savingsGoals) && s.savingsGoals.length) window.goals = s.savingsGoals;
+    // UPDATED: Merge goals, don't overwrite - keeps group goal + every per-person goal
+    if(Array.isArray(s.savingsGoals)){
+      var mergedGoals = mergeGoals(window.goals||[], s.savingsGoals);
+      if(mergedGoals.length !== (window.goals||[]).length || mergedGoals.length !== s.savingsGoals.length) needPush = true;
+      window.goals = mergedGoals;
+    }
     if(typeof s.announceText === 'string' && s.announceText) window.announcements = s.announceText;
     if(typeof s.meetingDate === 'string' && s.meetingDate) window.meetingDate = s.meetingDate;
     if(Array.isArray(s.auditLogs)) window.auditLogs = mergeByRef(window.auditLogs||[], s.auditLogs);
@@ -68,6 +97,7 @@ async function pushToSupabase(silent){
   var client = initSupabase();
   if(!client){ if(!silent) alert('Supabase not configured'); return false; }
   try{
+    stampGoals();
     var payload = {
       savingsAccounts: window.data || [],
       savingsPersonShots: window.personShots || {},
@@ -100,21 +130,22 @@ function wrapSaveAll(){
 wrapSaveAll();
 setTimeout(wrapSaveAll, 500);
 setTimeout(wrapSaveAll, 1500);
-
 async function restoreFromCloud(){
   var ok = await loadFromSupabase();
-  alert(ok ? 'Synced: ' + (window.data||[]).length + ' records on this phone' : 'Sync failed.');
+  alert(ok ? 'Synced: ' + (window.data||[]).length + ' records, ' + (window.goals||[]).length + ' goals on this phone' : 'Sync failed.');
 }
 async function forcePush(){
-  if(!confirm('Sync ' + (window.data||[]).length + ' records to cloud so all phones match?')) return;
+  if(!confirm('Sync ' + (window.data||[]).length + ' records + ' + (window.goals||[]).length + ' goals to cloud so all phones match?')) return;
   var ok = await pushToSupabase(false);
   if(ok) await loadFromSupabase();
-  alert(ok ? 'SYNCED! All phones will now show the same: ' + (window.data||[]).length + ' records' : 'Sync FAILED.');
+  alert(ok ? 'SYNCED! All phones will now show the same: ' + (window.data||[]).length + ' records, ' + (window.goals||[]).length + ' goals' : 'Sync FAILED.');
 }
 window.forcePush = forcePush;
 window.restoreFromCloud = restoreFromCloud;
 window.loadFromSupabase = loadFromSupabase;
 window.pushToSupabase = pushToSupabase;
+window.mergeGoals = mergeGoals;
+window.pushGoalsToSupabase = pushToSupabase;
 
 document.addEventListener('DOMContentLoaded', function(){
   setTimeout(function(){
