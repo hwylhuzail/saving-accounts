@@ -8,7 +8,9 @@
 <script src="js/config.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f1f5f9;color:#0f172a}
-header{background:#0f766e;color:#fff;padding:16px;text-align:center}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9}
+header{background:#0f766e;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+header h1{margin:0;font-size:20px;flex:1}header p{margin:2px 0 0;opacity:.9;font-size:12px}
+.hamburger{width:44px!important;height:44px!important;margin:0!important;background:#fff;color:#0f766e;font-size:22px;border-radius:10px;padding:0}
 .wrap{padding:14px;max-width:900px;margin:auto}.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 h2{margin:0 0 10px;font-size:18px}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0;font-size:15px}
 button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:#0f766e;color:#fff;width:100%;margin-top:6px}
@@ -24,62 +26,66 @@ button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#dc2626}
 .person-block{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:8px 0}
 .shot-wrap{display:flex!important;gap:10px!important;overflow-x:auto!important;padding:6px 2px 10px!important;scroll-snap-type:x mandatory!important;-webkit-overflow-scrolling:touch}
 .shot-item{position:relative;display:block;min-width:150px!important;max-width:170px!important;flex:0 0 auto!important;aspect-ratio:3/4;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #ddd;scroll-snap-align:start}
+.side-menu{position:fixed;top:0;left:-285px;width:275px;height:100%;background:#fff;z-index:1001;transition:.3s;padding:16px;box-shadow:5px 0 20px rgba(0,0,0,.2);overflow-y:auto}.side-menu.open{left:0}.side-menu button{background:#f1f5f9;color:#111;text-align:left;margin:5px 0;justify-content:flex-start}.close-menu{width:36px!important;height:36px!important;float:right;background:#eee!important;padding:0!important}.menu-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;z-index:1000}.menu-overlay.show{display:block}
+.stats-row{display:flex;gap:10px;flex-wrap:wrap}.stat-card{flex:1;min-width:110px;background:#fff;border-radius:14px;padding:13px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06);border:1px solid #eef2f5}.stat-card b{display:block;font-size:18px;margin-top:4px}
+.leader-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;padding:10px 12px;border-radius:12px;margin-bottom:8px}.leader-row .rank{width:30px;height:30px;border-radius:50%;background:#0f766e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}.leader-row .rank.gold{background:#f59e0b}.leader-row .l-info{flex:1}
+.feed-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eee;align-items:center}.feed-item .f-amt{margin-left:auto;font-weight:800;color:#0f766e}
+.page-section{display:none}.page-section.active{display:block}
 </style>
 </head>
 <body>
-<header><h1>Nakawuka Ssakabusolo</h1><p>Savings Accounts</p></header>
+<header><button class="hamburger" onclick="toggleMenu()">☰</button><div style="flex:1"><h1>Nakawuka Ssakabusolo</h1><p>Savings Accounts</p></div></header>
+<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
+<div class="side-menu" id="sideMenu">
+<button class="close-menu" onclick="toggleMenu()">✕</button>
+<div style="text-align:center;padding:10px 0;border-bottom:1px solid #eee"><b>Nakawuka Ssakabusolo</b><div class="muted">Save together, grow together</div></div>
+<button onclick="showPage('dashboard')">🏠 Dashboard</button>
+<button onclick="showPage('members')">👥 Members & Totals</button>
+<button onclick="showPage('top')">🏆 Top Savers</button>
+<button onclick="showPage('feed')">🔔 Activity Feed</button>
+<button onclick="showPage('report')">📊 Group Report</button>
+<button onclick="showPage('about')">ℹ️ About</button>
+<button onclick="toggleMenu();logout()" style="background:#fee2e2!important;color:#dc2626!important">🚪 Logout</button>
+</div>
 <div class="wrap">
 <div id="status">Loading...</div>
-
 <div class="card" id="loginCard">
 <h2>Welcome — Who are you?</h2>
 <button onclick="showAdminLogin()">I am Admin</button>
-<div id="adminLogin" class="hidden">
-<input id="adminPin" type="password" placeholder="Enter PIN">
-<button onclick="loginAdmin()">Login as Admin</button>
+<div id="adminLogin" class="hidden"><input id="adminPin" type="password" placeholder="Enter PIN"><button onclick="loginAdmin()">Login as Admin</button></div>
+<hr><label class="muted">Member — select your name to view your savings</label>
+<select id="memberLoginSelect"></select><button class="sec" onclick="loginMember()">View My Savings</button>
 </div>
-<hr>
-<label class="muted">Member — select your name to view your savings</label>
-<select id="memberLoginSelect"></select>
-<button class="sec" onclick="loginMember()">View My Savings</button>
-</div>
-
 <button id="logoutBtn" class="sec hidden" onclick="logout()">Logout</button>
-
 <div id="adminArea" class="hidden">
-<div class="card"><h2>Add Member</h2>
-<input id="mName" placeholder="Full name">
-<input id="mPhone" placeholder="Phone">
-<button onclick="addMember()">Add Member</button></div>
-
-<div class="card"><h2>Add Saving + Receipt</h2>
-<select id="sMember"></select>
-<input id="sAmount" type="number" placeholder="Amount">
-<select id="sType"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
-<input id="sNote" placeholder="Note">
-<label class="muted">Receipt photo (optional)</label>
-<input id="sFile" type="file" accept="image/*">
-<button onclick="addSaving()">Save Saving</button></div>
-
-<div class="card"><h2>Add Goal For A Person</h2>
-<select id="gMember"></select>
-<input id="gTitle" placeholder="Goal">
-<input id="gTarget" type="number" placeholder="Target amount">
-<select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select>
-<input id="gDeadline" type="date">
-<button onclick="addGoal()">Add Goal</button></div>
-
-<div class="card"><h2>Post Announcement / Meeting</h2>
-<input id="aTitle" placeholder="Title">
-<textarea id="aMsg" placeholder="Message"></textarea>
-<input id="aDate" type="date">
-<button onclick="addAnnouncement()">Post Announcement</button></div>
+<div class="card"><h2>Add Member</h2><input id="mName" placeholder="Full name"><input id="mPhone" placeholder="Phone"><button onclick="addMember()">Add Member</button></div>
+<div class="card"><h2>Add Saving + Receipt</h2><select id="sMember"></select><input id="sAmount" type="number" placeholder="Amount"><select id="sType"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select><input id="sNote" placeholder="Note"><label class="muted">Receipt photo (optional)</label><input id="sFile" type="file" accept="image/*"><button onclick="addSaving()">Save Saving</button></div>
+<div class="card"><h2>Add Goal For A Person</h2><select id="gMember"></select><input id="gTitle" placeholder="Goal"><input id="gTarget" type="number" placeholder="Target amount"><select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select><input id="gDeadline" type="date"><button onclick="addGoal()">Add Goal</button></div>
+<div class="card"><h2>Post Announcement / Meeting</h2><input id="aTitle" placeholder="Title"><textarea id="aMsg" placeholder="Message"></textarea><input id="aDate" type="date"><button onclick="addAnnouncement()">Post Announcement</button></div>
 </div>
 
+<div id="sec-dashboard" class="page-section active">
+<div class="card"><h2>Dashboard</h2><div class="stats-row" id="statsRow"></div></div>
 <div class="card"><h2>Announcements</h2><div id="annList"></div></div>
-<div class="card" id="memberCard"><h2 id="memberTitle">Members & Totals</h2><div id="memberList"></div></div>
 <div class="card"><h2>My Goals</h2><div id="goalList"></div></div>
+</div>
+
+<div id="sec-members" class="page-section">
+<div class="card"><h2 id="memberTitle">Members & Totals</h2><div id="memberList"></div></div>
 <div class="card"><h2>Recent Savings</h2><div id="saveList"></div></div>
+</div>
+
+<div id="sec-top" class="page-section"><div class="card"><h2>🏆 Top Savers</h2><div id="topList"></div></div></div>
+<div id="sec-feed" class="page-section"><div class="card"><h2>🔔 Activity Feed</h2><div id="feedList"></div></div></div>
+<div id="sec-report" class="page-section"><div class="card"><h2>📊 Group Report Summary</h2><div id="reportBox"></div></div></div>
+
+<div id="sec-about" class="page-section"><div class="card"><h2>About Nakawuka Ssakabusolo</h2>
+<p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
+<p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p>
+<p><b>Frequently Asked</b><br>Can I see my total? Yes, on Dashboard and Members.<br>Can I edit my saving? Only Admin can edit, to keep it safe.<br>What if I lose my receipt? Your photo in the app is your backup.</p>
+<p><b>Our Goal</b><br>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p>
+</div></div>
+
 </div>
 <script src="js/app.js"></script>
 </body>
