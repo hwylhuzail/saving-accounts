@@ -1,7 +1,6 @@
-// js/app.js - SUPABASE ONLY. Admin adds, Member views only.
-const ADMIN_PIN = "1234"; // <-- CHANGE THIS PIN
+const ADMIN_PIN = "CHANGE_ME";
 let sb = null, members=[], savings=[], goals=[], anns=[];
-let role = sessionStorage.getItem('role') || ''; // 'admin' or 'member'
+let role = sessionStorage.getItem('role') || '';
 let myId = sessionStorage.getItem('myId') || '';
 
 function status(t){ document.getElementById('status').textContent = t; }
@@ -9,7 +8,7 @@ function showAdminLogin(){ document.getElementById('adminLogin').classList.remov
 
 function loginAdmin(){
   if(document.getElementById('adminPin').value === ADMIN_PIN){
-    role='admin'; sessionStorage.setItem('role','admin'); applyRole(); status('Welcome Admin');
+    role='admin'; sessionStorage.setItem('role','admin'); applyRole(); status('Welcome');
   } else alert('Wrong PIN');
 }
 function loginMember(){
@@ -30,12 +29,12 @@ function applyRole(){
 
 async function init(){
   if(!window.APP_CONFIG || !window.APP_CONFIG.supabaseUrl || !window.APP_CONFIG.supabaseUrl.includes('http')){
-    status('Config missing. Check js/config.js'); return;
+    status('Please refresh the page.'); return;
   }
   try{
     sb = window.supabase.createClient(window.APP_CONFIG.supabaseUrl, window.APP_CONFIG.supabaseKey);
     await loadAll();
-  }catch(e){ status('Load failed: '+e.message); }
+  }catch(e){ status('Please refresh the page.'); }
 }
 async function loadAll(){
   status('Loading...');
@@ -43,11 +42,11 @@ async function loadAll(){
   const s = await sb.from('savings').select('*').order('created_at',{ascending:false});
   const g = await sb.from('goals').select('*').order('created_at');
   const a = await sb.from('announcements').select('*').order('created_at',{ascending:false});
-  if(m.error){ status('Error: '+m.error.message); return; }
+  if(m.error){ status('Please refresh the page.'); return; }
   members=m.data||[]; savings=s.data||[]; goals=g.data||[]; anns=a.data||[];
   document.getElementById('memberLoginSelect').innerHTML = members.map(x=>`<option value="${x.id}">${x.name}</option>`).join('') || '<option value="">No members yet</option>';
   applyRole();
-  status(role==='admin' ? 'Admin • '+members.length+' members' : role==='member' ? 'Welcome, '+memberName(myId) : 'Please login above');
+  status(role==='admin' ? 'Welcome' : role==='member' ? 'Welcome, '+memberName(myId) : 'Please login above');
 }
 function memberName(id){ const m=members.find(x=>x.id===id); return m?m.name:'Unknown'; }
 function memberTotal(id){ return savings.filter(x=>x.member_id===id).reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0); }
@@ -80,7 +79,7 @@ function render(){
 async function addMember(){
   const name=document.getElementById('mName').value.trim(); const phone=document.getElementById('mPhone').value.trim();
   if(!name) return alert('Enter name');
-  const {error}=await sb.from('members').insert({name,phone}); if(error) return alert(error.message);
+  const {error}=await sb.from('members').insert({name,phone}); if(error) return alert('Could not save. Try again.');
   document.getElementById('mName').value=''; document.getElementById('mPhone').value=''; await loadAll();
 }
 async function addSaving(){
@@ -92,24 +91,24 @@ async function addSaving(){
   if(file){
     const path=Date.now()+'_'+file.name.replace(/\s+/g,'_');
     const up=await sb.storage.from('receipts').upload(path,file);
-    if(up.error) return alert('Upload failed: '+up.error.message);
+    if(up.error) return alert('Could not upload photo. Try again.');
     receipt_url=sb.storage.from('receipts').getPublicUrl(path).data.publicUrl;
   }
   const {error}=await sb.from('savings').insert({member_id,amount,type,note,receipt_url});
-  if(error) return alert(error.message);
+  if(error) return alert('Could not save. Try again.');
   document.getElementById('sAmount').value=''; document.getElementById('sNote').value=''; document.getElementById('sFile').value=''; await loadAll();
 }
 async function addGoal(){
   const member_id=document.getElementById('gMember').value; const title=document.getElementById('gTitle').value.trim();
   const target=Number(document.getElementById('gTarget').value); const icon=document.getElementById('gIcon').value; const deadline=document.getElementById('gDeadline').value||null;
   if(!member_id||!title||!target) return alert('Fill goal + target');
-  const {error}=await sb.from('goals').insert({member_id,title,target,icon,deadline}); if(error) return alert(error.message);
+  const {error}=await sb.from('goals').insert({member_id,title,target,icon,deadline}); if(error) return alert('Could not save. Try again.');
   document.getElementById('gTitle').value=''; document.getElementById('gTarget').value=''; await loadAll();
 }
 async function addAnnouncement(){
   const title=document.getElementById('aTitle').value.trim(); const message=document.getElementById('aMsg').value.trim(); const meeting_date=document.getElementById('aDate').value||null;
   if(!message) return alert('Enter message');
-  const {error}=await sb.from('announcements').insert({title,message,meeting_date}); if(error) return alert(error.message);
+  const {error}=await sb.from('announcements').insert({title,message,meeting_date}); if(error) return alert('Could not save. Try again.');
   document.getElementById('aTitle').value=''; document.getElementById('aMsg').value=''; await loadAll();
 }
 async function deleteMember(id){ if(!confirm('Delete member + all their data?')) return; await sb.from('members').delete().eq('id',id); await loadAll(); }
