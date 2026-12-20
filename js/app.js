@@ -5,6 +5,8 @@ let myId = sessionStorage.getItem('myId') || '';
 
 function status(t){ document.getElementById('status').textContent = t; }
 function showAdminLogin(){ document.getElementById('adminLogin').classList.remove('hidden'); }
+function toggleMenu(){ document.getElementById('sideMenu').classList.toggle('open'); document.getElementById('menuOverlay').classList.toggle('show'); }
+function showPage(id){ document.querySelectorAll('.page-section').forEach(e=>e.classList.remove('active')); document.getElementById('sec-'+id).classList.add('active'); toggleMenu(); window.scrollTo({top:0,behavior:'smooth'}); }
 
 function loginAdmin(){
   if(document.getElementById('adminPin').value === ADMIN_PIN){
@@ -59,6 +61,15 @@ function render(){
   const opts = members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
   const sm=document.getElementById('sMember'); if(sm) sm.innerHTML=opts||'<option>No members</option>';
   const gm=document.getElementById('gMember'); if(gm) gm.innerHTML=opts||'<option>No members</option>';
+
+  // Dashboard totals - all from Supabase, live
+  const total = savings.reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0);
+  const deposits = savings.filter(x=>x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+  const withdraws = savings.filter(x=>x.type==='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+  const shots = savings.filter(x=>x.receipt_url).length;
+  const statsEl = document.getElementById('statsRow');
+  if(statsEl) statsEl.innerHTML = `<div class="stat-card">💰<b>UGX ${total.toLocaleString()}</b><small>Total Savings</small></div><div class="stat-card">👥<b>${visibleMembers().length}</b><small>Members</small></div><div class="stat-card">🧾<b>${visibleSavings().length}</b><small>Records</small></div><div class="stat-card">📸<b>${shots}</b><small>Screenshots</small></div>`;
+
   document.getElementById('memberList').innerHTML = visibleMembers().map(m=>`
     <div class="member"><div><b>${m.name}</b><div class="muted">${role==='admin'?m.phone||'':''} • Total: UGX ${memberTotal(m.id).toLocaleString()}</div></div>
     ${role==='admin'?`<button class="sec" style="width:auto" onclick="deleteMember('${m.id}')">Delete</button>`:''}</div>`).join('') || 'No data yet.';
@@ -70,6 +81,8 @@ function render(){
     ${role==='admin'?`<button class="sec" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`;
   }).join('') || 'No goals yet.';
   document.getElementById('annList').innerHTML = anns.map(a=>`<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${a.title||''}</b><div>${a.message||''}</div><div class="muted">${a.meeting_date||''}</div>${role==='admin'?`<button class="sec" onclick="deleteAnn('${a.id}')">Delete</button>`:''}</div>`).join('') || 'No announcements.';
+
+  // Recent Savings - grouped per person, sideways scroll
   const grouped={};
   visibleSavings().slice(0,100).forEach(s=>{ if(!grouped[s.member_id]) grouped[s.member_id]=[]; grouped[s.member_id].push(s); });
   document.getElementById('saveList').innerHTML = Object.keys(grouped).map(mid=>{
@@ -82,6 +95,20 @@ function render(){
       ${role==='admin'?`<button class="sec" onclick="deleteSaving('${s.id}')">Delete</button>`:''}</div>`).join('')}
     </div></div>`;
   }).join('') || 'No savings yet.';
+
+  // Top Savers
+  const sorted=[...visibleMembers()].map(m=>({name:role==='member'?'You':m.name,total:memberTotal(m.id),count:savings.filter(s=>s.member_id===m.id).length})).sort((a,b)=>b.total-a.total);
+  const max=sorted[0]?.total||1;
+  const topEl=document.getElementById('topList');
+  if(topEl) topEl.innerHTML=sorted.map((p,i)=>`<div class="leader-row"><div class="rank ${i===0?'gold':''}">${i+1}</div><div class="l-info"><b>${p.name}</b><small>${p.count} records</small><div class="bar"><div class="fill" style="width:${Math.round(p.total/max*100)}%"></div></div></div><b>UGX ${p.total.toLocaleString()}</b></div>`).join('')||'No savers yet.';
+
+  // Activity Feed
+  const feedEl=document.getElementById('feedList');
+  if(feedEl) feedEl.innerHTML=visibleSavings().slice(0,50).map(s=>`<div class="feed-item"><span>${s.type==='withdraw'?'🔴':'🟢'}</span><div><b>${role==='member'?'You':memberName(s.member_id)}</b><div class="muted">${s.note||s.type} • ${new Date(s.created_at).toLocaleString()}</div></div><span class="f-amt">${s.type==='withdraw'?'-':'+'} UGX ${Number(s.amount).toLocaleString()}</span></div>`).join('')||'No activity yet.';
+
+  // Group Report Summary
+  const repEl=document.getElementById('reportBox');
+  if(repEl) repEl.innerHTML=`<p><b>Total Savings:</b> UGX ${total.toLocaleString()}</p><p><b>Total Deposits:</b> UGX ${deposits.toLocaleString()} • <b>Withdrawals:</b> UGX ${withdraws.toLocaleString()}</p><p><b>Members:</b> ${visibleMembers().length} • <b>Records:</b> ${visibleSavings().length} • <b>Screenshots / Receipts:</b> ${shots} • <b>Goals:</b> ${visibleGoals().length}</p><p><b>Top Saver:</b> ${sorted[0]?sorted[0].name+' — UGX '+sorted[0].total.toLocaleString():'None yet'}</p><p class="muted">Report is live from Supabase — every new saving updates it automatically.</p>`;
 }
 async function addMember(){
   const name=document.getElementById('mName').value.trim(); const phone=document.getElementById('mPhone').value.trim();
