@@ -67,7 +67,7 @@ button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#dc2626}
 <div id="sec-dashboard" class="page-section active">
 <div class="card"><h2>Dashboard</h2><div class="stats-row" id="statsRow"></div></div>
 <div class="card"><h2>Announcements</h2><div id="annList"></div></div>
-<div class="card"><h2>My Goals</h2><div id="goalList"></div></div>
+<div class="card"><h2 id="goalTitle">My Goals</h2><div id="goalList"></div></div>
 </div>
 
 <div id="sec-members" class="page-section">
@@ -88,5 +88,21 @@ button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#dc2626}
 
 </div>
 <script src="js/app.js"></script>
+<script>
+// Hamburger fallback - works even if app.js is old / cached
+function toggleMenu(){
+  var m=document.getElementById('sideMenu');
+  var o=document.getElementById('menuOverlay');
+  if(!m||!o) return;
+  m.classList.toggle('open'); o.classList.toggle('show');
+}
+function showPage(id){
+  document.querySelectorAll('.page-section').forEach(function(e){e.classList.remove('active')});
+  var p=document.getElementById('sec-'+id);
+  if(p) p.classList.add('active');
+  toggleMenu();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
 </body>
 </html>
