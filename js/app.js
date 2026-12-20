@@ -70,11 +70,18 @@ function render(){
     ${role==='admin'?`<button class="sec" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`;
   }).join('') || 'No goals yet.';
   document.getElementById('annList').innerHTML = anns.map(a=>`<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${a.title||''}</b><div>${a.message||''}</div><div class="muted">${a.meeting_date||''}</div>${role==='admin'?`<button class="sec" onclick="deleteAnn('${a.id}')">Delete</button>`:''}</div>`).join('') || 'No announcements.';
-  document.getElementById('saveList').innerHTML = visibleSavings().slice(0,50).map(s=>`
-    <div class="member"><div><b>${role==='member'?'You':memberName(s.member_id)}</b> • ${s.type} • UGX ${Number(s.amount).toLocaleString()}
-    <div class="muted">${s.note||''} • ${new Date(s.created_at).toLocaleString()}</div>
-    ${s.receipt_url?`<img class="receipt" src="${s.receipt_url}">`:''}
-    </div>${role==='admin'?`<button class="sec" style="width:auto" onclick="deleteSaving('${s.id}')">Delete</button>`:''}</div>`).join('') || 'No savings yet.';
+  const grouped={};
+  visibleSavings().slice(0,100).forEach(s=>{ if(!grouped[s.member_id]) grouped[s.member_id]=[]; grouped[s.member_id].push(s); });
+  document.getElementById('saveList').innerHTML = Object.keys(grouped).map(mid=>{
+    const list=grouped[mid];
+    return `<div class="person-block"><b>${role==='member'?'You':memberName(mid)}</b> • Total: UGX ${memberTotal(mid).toLocaleString()}
+    <div class="scroll-row">${list.map(s=>`
+      <div class="receipt-card"><b>${s.type} • UGX ${Number(s.amount).toLocaleString()}</b>
+      <div class="muted">${s.note||''} • ${new Date(s.created_at).toLocaleString()}</div>
+      ${s.receipt_url?`<img class="receipt" src="${s.receipt_url}">`:`<div class="muted">No receipt</div>`}
+      ${role==='admin'?`<button class="sec" onclick="deleteSaving('${s.id}')">Delete</button>`:''}</div>`).join('')}
+    </div></div>`;
+  }).join('') || 'No savings yet.';
 }
 async function addMember(){
   const name=document.getElementById('mName').value.trim(); const phone=document.getElementById('mPhone').value.trim();
