@@ -25,14 +25,12 @@ button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#dc2626}
 <div class="wrap">
 <div id="status">Loading...</div>
 
-<!-- LOGIN -->
 <div class="card" id="loginCard">
 <h2>Welcome — Who are you?</h2>
 <button onclick="showAdminLogin()">I am Admin</button>
 <div id="adminLogin" class="hidden">
-<input id="adminPin" type="password" placeholder="Admin PIN">
+<input id="adminPin" type="password" placeholder="Enter PIN">
 <button onclick="loginAdmin()">Login as Admin</button>
-<div class="muted">Default PIN is 1234 — change it in app.js line ADMIN_PIN</div>
 </div>
 <hr>
 <label class="muted">Member — select your name to view your savings</label>
@@ -42,38 +40,36 @@ button.sec{background:#e2e8f0;color:#0f172a}button.red{background:#dc2626}
 
 <button id="logoutBtn" class="sec hidden" onclick="logout()">Logout</button>
 
-<!-- ADMIN ONLY -->
 <div id="adminArea" class="hidden">
 <div class="card"><h2>Add Member</h2>
-<input id="mName" placeholder="Full name e.g. Ronald">
-<input id="mPhone" placeholder="Phone e.g. 0700...">
+<input id="mName" placeholder="Full name">
+<input id="mPhone" placeholder="Phone">
 <button onclick="addMember()">Add Member</button></div>
 
 <div class="card"><h2>Add Saving + Receipt</h2>
 <select id="sMember"></select>
-<input id="sAmount" type="number" placeholder="Amount e.g. 50000">
+<input id="sAmount" type="number" placeholder="Amount">
 <select id="sType"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select>
-<input id="sNote" placeholder="Note e.g. Weekly saving">
-<label class="muted">Receipt screenshot (optional)</label>
+<input id="sNote" placeholder="Note">
+<label class="muted">Receipt photo (optional)</label>
 <input id="sFile" type="file" accept="image/*">
 <button onclick="addSaving()">Save Saving</button></div>
 
 <div class="card"><h2>Add Goal For A Person</h2>
 <select id="gMember"></select>
-<input id="gTitle" placeholder="Goal e.g. Land, School fees">
+<input id="gTitle" placeholder="Goal">
 <input id="gTarget" type="number" placeholder="Target amount">
 <select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select>
 <input id="gDeadline" type="date">
 <button onclick="addGoal()">Add Goal</button></div>
 
 <div class="card"><h2>Post Announcement / Meeting</h2>
-<input id="aTitle" placeholder="Title e.g. Meeting">
+<input id="aTitle" placeholder="Title">
 <textarea id="aMsg" placeholder="Message"></textarea>
 <input id="aDate" type="date">
 <button onclick="addAnnouncement()">Post Announcement</button></div>
 </div>
 
-<!-- EVERYONE SEES -->
 <div class="card"><h2>Announcements</h2><div id="annList"></div></div>
 <div class="card" id="memberCard"><h2 id="memberTitle">Members & Totals</h2><div id="memberList"></div></div>
 <div class="card"><h2>My Goals</h2><div id="goalList"></div></div>
