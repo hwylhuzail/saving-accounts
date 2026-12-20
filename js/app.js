@@ -26,6 +26,7 @@ function applyRole(){
   document.getElementById('logoutBtn').classList.toggle('hidden', !(isAdmin||isMember));
   document.getElementById('adminArea').classList.toggle('hidden', !isAdmin);
   document.getElementById('memberTitle').textContent = isMember ? 'My Total' : 'Members & Totals';
+  const gt=document.getElementById('goalTitle'); if(gt) gt.textContent = isMember ? 'My Goals' : 'Group Goals';
   render();
 }
 
@@ -73,13 +74,21 @@ function render(){
   document.getElementById('memberList').innerHTML = visibleMembers().map(m=>`
     <div class="member"><div><b>${m.name}</b><div class="muted">${role==='admin'?m.phone||'':''} • Total: UGX ${memberTotal(m.id).toLocaleString()}</div></div>
     ${role==='admin'?`<button class="sec" style="width:auto" onclick="deleteMember('${m.id}')">Delete</button>`:''}</div>`).join('') || 'No data yet.';
-  document.getElementById('goalList').innerHTML = visibleGoals().map(g=>{
-    const saved=Math.max(0,memberTotal(g.member_id)); const pct=g.target>0?Math.min(100,Math.round(saved/Number(g.target)*100)):0;
-    return `<div class="goal"><b>${g.icon||'🎯'} ${g.title}</b> — ${role==='member'?'You':memberName(g.member_id)}
-    <div class="muted">Saved: UGX ${saved.toLocaleString()} / Target: UGX ${Number(g.target).toLocaleString()} • ${g.deadline||''}</div>
-    <div class="bar"><div class="fill" style="width:${pct}%"></div></div><div class="muted">${pct}%</div>
-    ${role==='admin'?`<button class="sec" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`;
+
+  // Goals - GROUPED per person, not mixed under everyone
+  const groupedGoals={};
+  visibleGoals().forEach(g=>{ if(!groupedGoals[g.member_id]) groupedGoals[g.member_id]=[]; groupedGoals[g.member_id].push(g); });
+  document.getElementById('goalList').innerHTML = Object.keys(groupedGoals).map(mid=>{
+    const list=groupedGoals[mid];
+    return `<div class="person-block"><b>${role==='member'?'You':memberName(mid)}</b>${list.map(g=>{
+      const saved=Math.max(0,memberTotal(g.member_id)); const pct=g.target>0?Math.min(100,Math.round(saved/Number(g.target)*100)):0;
+      return `<div class="goal"><b>${g.icon||'🎯'} ${g.title}</b>
+      <div class="muted">Saved: UGX ${saved.toLocaleString()} / Target: UGX ${Number(g.target).toLocaleString()} • ${g.deadline||''}</div>
+      <div class="bar"><div class="fill" style="width:${pct}%"></div></div><div class="muted">${pct}%</div>
+      ${role==='admin'?`<button class="sec" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`;
+    }).join('')}</div>`;
   }).join('') || 'No goals yet.';
+
   document.getElementById('annList').innerHTML = anns.map(a=>`<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${a.title||''}</b><div>${a.message||''}</div><div class="muted">${a.meeting_date||''}</div>${role==='admin'?`<button class="sec" onclick="deleteAnn('${a.id}')">Delete</button>`:''}</div>`).join('') || 'No announcements.';
 
   // Recent Savings - grouped per person, sideways scroll
