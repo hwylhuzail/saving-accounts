@@ -7,9 +7,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <link rel="stylesheet" href="style.css">
+<style>
+/* CRITICAL FIX - must win over style.css, fixes stacked pages + black screen */
+body{background:#eef4f0!important;color:#0f172a!important}
+.page-section{display:none!important}.page-section.active{display:block!important}
+.hidden{display:none!important}
+.side-menu{left:-285px!important}.side-menu.open{left:0!important}
+.menu-overlay{display:none!important}.menu-overlay.show{display:block!important}
+.wrap{max-width:520px!important;margin:0 auto!important}
+.card{margin:12px!important}
+.stats-row{display:flex!important;gap:10px!important;flex-wrap:wrap!important;margin:0!important}
+.stat-card{flex:1!important;min-width:110px!important}
+</style>
 </head>
 <body>
-<header><button class="hamburger" onclick="toggleMenu()">☰</button><div style="flex:1"><h1>Nakawuka Ssakabusolo</h1><p>Save today, shine tomorrow.</p></div><button class="dark-toggle" onclick="toggleDark()">🌙</button></header>
+<header><button class="hamburger" onclick="toggleMenu()">☰</button><div style="flex:1"><h1>Nakawuka Ssakabusolo</h1><p>Save today, shine tomorrow.</p></div></header>
 <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
 <div class="side-menu" id="sideMenu">
 <button class="close-menu" onclick="toggleMenu()">✕</button>
@@ -63,13 +75,9 @@
 <p><b>Frequently Asked</b><br>Can I see my total? Yes, on Dashboard and Members.<br>Can I edit my saving? Only Admin can edit, to keep it safe.<br>What if I lose my receipt? Your photo in the app is your backup.</p>
 <p><b>Our Goal</b><br>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p>
 </div></div>
-<div class="card" style="text-align:center"><small>Premium v2 • Data from Supabase • Zero Data Loss • Backup before premium recommended</small></div>
+<div class="card" style="text-align:center"><small>Real App • Data from Supabase • Zero Data Loss</small></div>
 </div>
 <div id="receiptModal"></div>
 <script src="js/app.js"></script>
-<script>
-function toggleMenu(){var m=document.getElementById('sideMenu');var o=document.getElementById('menuOverlay');if(!m||!o)return;m.classList.toggle('open');o.classList.toggle('show')}
-function showPage(id){document.querySelectorAll('.page-section').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('sec-'+id);if(p)p.classList.add('active');toggleMenu();window.scrollTo({top:0,behavior:'smooth'})}
-</script>
 </body>
 </html>
