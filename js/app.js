@@ -2,12 +2,12 @@ const ADMIN_PIN="1234";
 let sb=null,members=[],savings=[],goals=[],anns=[];
 let role=sessionStorage.getItem('role')||'';
 let myId=sessionStorage.getItem('myId')||'';
+// Light mode only - dark mode removed, fixes black screen
+localStorage.removeItem('theme'); document.body.classList.remove('dark');
 function status(t){const e=document.getElementById('status');if(e)e.textContent=t}
 function showAdminLogin(){document.getElementById('adminLogin').classList.remove('hidden')}
-function toggleMenu(){document.getElementById('sideMenu').classList.toggle('open');document.getElementById('menuOverlay').classList.toggle('show')}
-function showPage(id){document.querySelectorAll('.page-section').forEach(e=>e.classList.remove('active'));document.getElementById('sec-'+id).classList.add('active');toggleMenu();window.scrollTo({top:0,behavior:'smooth'})}
-function toggleDark(){document.body.classList.toggle('dark');localStorage.setItem('theme',document.body.classList.contains('dark')?'dark':'light')}
-if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');
+function toggleMenu(){var m=document.getElementById('sideMenu');var o=document.getElementById('menuOverlay');if(!m||!o)return;m.classList.toggle('open');o.classList.toggle('show')}
+function showPage(id){document.querySelectorAll('.page-section').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('sec-'+id);if(p)p.classList.add('active');var m=document.getElementById('sideMenu');if(m)m.classList.remove('open');var o=document.getElementById('menuOverlay');if(o)o.classList.remove('show');window.scrollTo({top:0,behavior:'smooth'})}
 function loginAdmin(){if(document.getElementById('adminPin').value===ADMIN_PIN){role='admin';sessionStorage.setItem('role','admin');applyRole();status('Welcome Admin')}else alert('Wrong PIN')}
 function loginMember(){const id=document.getElementById('memberLoginSelect').value;if(!id)return alert('Select your name');role='member';myId=id;sessionStorage.setItem('role','member');sessionStorage.setItem('myId',id);applyRole()}
 function logout(){role='';myId='';sessionStorage.clear();applyRole()}
@@ -30,7 +30,6 @@ const opts=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')
 const sm=document.getElementById('sMember');if(sm)sm.innerHTML=opts||'<option>No members</option>';
 const gm=document.getElementById('gMember');if(gm)gm.innerHTML=opts||'<option>No members</option>';
 const fm=document.getElementById('filterMember');if(fm){const cur=fm.value;fm.innerHTML='<option value="">All Members</option>'+opts;fm.value=cur}
-// Dashboard - live from Supabase, member sees only self, admin sees group
 const showSavings=role==='member'?savings.filter(s=>s.member_id===myId):savings;
 const total=showSavings.reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0);
 const deposits=showSavings.filter(x=>x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
@@ -45,24 +44,16 @@ if(statsEl)statsEl.innerHTML=`<div class="stat-card">💰<b>UGX ${fmt(total)}</b
 const stats2=document.getElementById('statsRow2');
 if(stats2)stats2.innerHTML=`<div class="stat-card">📅<b>UGX ${fmt(today)}</b><small>Today Deposits</small></div><div class="stat-card">🗓<b>UGX ${fmt(month)}</b><small>This Month</small></div><div class="stat-card">📆<b>UGX ${fmt(year)}</b><small>This Year</small></div><div class="stat-card">↩<b>UGX ${fmt(withdraws)}</b><small>Withdrawals</small></div>`;
 const hero=document.getElementById('heroTotal');if(hero)hero.textContent=`${label} Savings: UGX ${fmt(total)} • Members: ${role==='member'?1:members.length} • Records: ${showSavings.length}`;
-// Members
 document.getElementById('memberList').innerHTML=visibleMembers().map(m=>`<div class="member"><div><b>${m.name}</b><div class="muted">${role==='admin'?m.phone||'':''} • Total: UGX ${fmt(memberTotal(m.id))}</div><div><span class="chip">${savings.filter(s=>s.member_id===m.id).length} records</span><span class="chip">📸 ${savings.filter(s=>s.member_id===m.id&&s.receipt_url).length} receipts</span></div></div>${role==='admin'?`<div><button class="sec" style="width:auto" onclick="shareWhatsAppMember('${m.id}')">📲 WhatsApp</button> <button class="sec" style="width:auto" onclick="deleteMember('${m.id}')">Delete</button></div>`:''}</div>`).join('')||'No data yet.';
-// Goals grouped per person
 const groupedGoals={};visibleGoals().forEach(g=>{if(!groupedGoals[g.member_id])groupedGoals[g.member_id]=[];groupedGoals[g.member_id].push(g)});
 document.getElementById('goalList').innerHTML=Object.keys(groupedGoals).map(mid=>{const list=groupedGoals[mid];return `<div class="person-block"><b>${role==='member'?'You':memberName(mid)}</b>${list.map(g=>{const saved=Math.max(0,memberTotal(g.member_id));const pct=g.target>0?Math.min(100,Math.round(saved/Number(g.target)*100)):0;return `<div class="goal"><b>${g.icon||'🎯'} ${g.title}</b><div class="muted">Saved: UGX ${fmt(saved)} / Target: UGX ${fmt(g.target)} • ${g.deadline||''}</div><div class="bar"><div class="fill" style="width:${pct}%"></div></div><div class="muted">${pct}%</div>${role==='admin'?`<button class="sec" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`}).join('')}</div>`}).join('')||'No goals yet.';
-// Announcements
 document.getElementById('annList').innerHTML=anns.map(a=>`<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${a.title||''}</b><div>${a.message||''}</div><div class="muted">📅 ${a.meeting_date||''}</div>${role==='admin'?`<button class="sec" onclick="deleteAnn('${a.id}')">Delete</button> <button class="sec" onclick="shareWhatsAppAnn('${a.id}')">📲 Share</button>`:''}</div>`).join('')||'No announcements.';
-// Recent Savings grouped + sideways scroll + receipt button
 const grouped={};visibleSavings().slice(0,100).forEach(s=>{if(!grouped[s.member_id])grouped[s.member_id]=[];grouped[s.member_id].push(s)});
 document.getElementById('saveList').innerHTML=Object.keys(grouped).map(mid=>{const list=grouped[mid];return `<div class="person-block"><b>${role==='member'?'You':memberName(mid)}</b> • Total: UGX ${fmt(memberTotal(mid))}<div class="scroll-row">${list.map(s=>`<div class="receipt-card"><b>${s.type} • UGX ${fmt(s.amount)}</b><div class="muted">${s.note||''} • ${new Date(s.created_at).toLocaleString()}</div>${s.receipt_url?`<img class="receipt" src="${s.receipt_url}" onclick="viewReceipt('${s.id}')">`:`<div class="muted">No receipt</div>`}<button class="sec" onclick="viewReceipt('${s.id}')">🧾 View Receipt</button>${role==='admin'?`<button class="sec" onclick="deleteSaving('${s.id}')">Delete</button>`:''}</div>`).join('')}</div></div>`}).join('')||'No savings yet.';
-// Receipts page
 const rl=document.getElementById('receiptList');if(rl)rl.innerHTML=`<div class="scroll-row">${visibleSavings().filter(s=>s.receipt_url).slice(0,50).map(s=>`<div class="receipt-card"><img class="receipt" src="${s.receipt_url}" onclick="viewReceipt('${s.id}')"><b>${role==='member'?'You':memberName(s.member_id)}</b><div class="muted">UGX ${fmt(s.amount)} • ${new Date(s.created_at).toLocaleDateString()}</div><button class="sec" onclick="viewReceipt('${s.id}')">Open Receipt</button></div>`).join('')}</div>`||'No receipts yet.';
-// Top Savers
 const sorted=[...visibleMembers()].map(m=>({name:role==='member'?'You':m.name,total:memberTotal(m.id),count:savings.filter(s=>s.member_id===m.id).length})).sort((a,b)=>b.total-a.total);
 const max=sorted[0]?.total||1;const topEl=document.getElementById('topList');if(topEl)topEl.innerHTML=sorted.map((p,i)=>`<div class="leader-row"><div class="rank ${i===0?'gold':''}">${i+1}</div><div class="l-info"><b>${p.name}</b><small>${p.count} records</small><div class="bar"><div class="fill" style="width:${Math.round(p.total/max*100)}%"></div></div></div><b>UGX ${fmt(p.total)}</b></div>`).join('')||'No savers yet.';
-// Feed
 const feedEl=document.getElementById('feedList');if(feedEl)feedEl.innerHTML=visibleSavings().slice(0,50).map(s=>`<div class="feed-item"><span>${s.type==='withdraw'?'🔴':'🟢'}</span><div><b>${role==='member'?'You':memberName(s.member_id)}</b><div class="muted">${s.note||s.type} • ${new Date(s.created_at).toLocaleString()}</div></div><span class="f-amt">${s.type==='withdraw'?'-':'+'} UGX ${fmt(s.amount)}</span></div>`).join('')||'No activity yet.';
-// Report
 const repEl=document.getElementById('reportBox');if(repEl)repEl.innerHTML=`<p><b>${label} Savings:</b> UGX ${fmt(total)}</p><p><b>Total Deposits:</b> UGX ${fmt(deposits)} • <b>Withdrawals:</b> UGX ${fmt(withdraws)}</p><p><b>Members:</b> ${visibleMembers().length} • <b>Records:</b> ${showSavings.length} • <b>Screenshots:</b> ${shots} • <b>Goals:</b> ${visibleGoals().length}</p><p><b>Top Saver:</b> ${sorted[0]?sorted[0].name+' — UGX '+fmt(sorted[0].total):'None yet'}</p><p><b>Today:</b> UGX ${fmt(today)} • <b>This Month:</b> UGX ${fmt(month)} • <b>This Year:</b> UGX ${fmt(year)}</p><p class="muted">Live from Supabase — every new saving updates automatically.</p>`;
 const re=document.getElementById('reportExtra');if(re){const next=anns.filter(a=>a.meeting_date&&new Date(a.meeting_date)>=new Date()).sort((a,b)=>new Date(a.meeting_date)-new Date(b.meeting_date))[0];re.innerHTML=`<div class="card" style="margin:12px 0"><h3>📅 Upcoming Meeting</h3><p>${next?`<b>${next.title||'Meeting'}</b> — ${next.meeting_date}<br>${next.message||''}`:'No upcoming meeting posted.'}</p></div>`}
 }
