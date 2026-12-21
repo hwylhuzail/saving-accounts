@@ -78,3 +78,20 @@ body.dark .eco-wrap{background:#14532d!important;border-color:#166534!important;
 body.dark .eco-card{color:#0f172a!important}
 body.dark .eco-card small{color:#334155!important}
 body.dark .eco-card p{color:#334155!important}
+/* --- PREMIUM ADD-ON - safe, does not replace old styles --- */
+:root{--emerald:#0f766e;--emerald2:#14b8a6;--gold:#f59e0b}
+header{background:linear-gradient(135deg,#0f3d2e,#0f766e,#14b8a6)!important}
+.card{border-radius:18px!important;box-shadow:0 8px 24px rgba(15,61,46,.08)!important}
+.stat-card{border-radius:16px!important;border-top:4px solid var(--emerald)!important}
+.stat-card b{font-size:20px!important}
+button{transition:.2s}button:active{transform:scale(.98)}
+.hero-premium{background:linear-gradient(135deg,#0f3d2e,#0f766e);color:#fff;border-radius:18px;padding:18px;margin:12px}
+.hero-premium h1{margin:0;font-size:22px}.hero-premium p{margin:6px 0 0;opacity:.9;font-size:13px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.toolbar input,.toolbar select{flex:1;min-width:120px}
+.chip{display:inline-block;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;margin:2px}
+.receipt-modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:3000;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
+.receipt-paper{background:#fff;width:100%;max-width:480px;border-radius:16px;padding:18px}
+.dark-toggle{width:42px!important;height:42px!important;margin:0!important;background:#fff!important;color:#0f3d2e!important;border-radius:50%!important;padding:0!important;font-size:18px}
+body.dark{background:#0f172a!important;color:#e2e8f0!important}
+body.dark .card,body.dark .stat-card,body.dark .leader-row,body.dark .receipt-paper{background:#1e293b!important;color:#e2e8f0!important;border-color:#334155!important}
+body.dark input,body.dark select,body.dark textarea{background:#0f172a!important;color:#fff!important;border-color:#334155!important}
