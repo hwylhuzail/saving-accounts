@@ -6,42 +6,52 @@
 <title>Nakawuka Ssakabusolo - Savings</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
-<link rel="stylesheet" href="style.css">
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden!important}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0a0a0a;color:#fff;padding-bottom:20px}
+.topbar{position:sticky;top:0;z-index:100;background:#0a0a0a;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1a1a1a}
+.logo{font-weight:900;font-size:22px}.dot{color:#f5c518}
+.hamburger{width:44px;height:44px;background:transparent;border:0;color:#fff;font-size:26px;border-radius:10px;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto;padding:0 16px 20px}
+.hero{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.88)),linear-gradient(135deg,#2a3a1a,#0f3d2e);border-radius:24px;padding:28px 20px 22px;margin:16px 0;overflow:hidden}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#f5c518;font-weight:800}
+.hero h1{font-size:36px;line-height:1.05;margin:14px 0 10px;font-weight:900}.yellow{color:#f5c518}
+.hero p{color:#ddd;font-size:15px;line-height:1.55;margin:0}
+.hero-actions{display:flex;gap:10px;margin-top:18px}.hero-actions button{flex:1;min-width:0}
+.hero-total{margin-top:16px;font-weight:800;font-size:13px;word-break:break-word}
+.campaign{background:#111;border:1px solid #222;border-radius:20px;padding:18px;margin:0 0 14px;overflow:hidden}
+.campaign-label{font-size:11px;letter-spacing:2px;color:#f5c518;font-weight:800}
+.campaign-row{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.camp-big{font-size:26px;font-weight:900;word-break:break-word}.camp-pct{font-size:30px;font-weight:900}
+.progress{height:6px;background:#222;border-radius:99px;overflow:hidden;margin:14px 0}.progress-fill{height:100%;background:linear-gradient(90deg,#f5c518,#7a9b5a);transition:width .5s}
+.campaign-stats{display:flex;gap:10px}.campaign-stats div{flex:1}.campaign-stats b{display:block;font-size:18px}.campaign-stats span{font-size:10px;letter-spacing:1px;color:#9a9a9a}
+.card{background:#161616;border:1px solid #222;border-radius:20px;padding:18px;margin:0 0 14px;overflow:hidden}
+.card h2{margin:0 0 10px}.card-label{font-size:11px;letter-spacing:2px;color:#f5c518;font-weight:800;margin-bottom:6px}
+input,select,textarea{width:100%;padding:13px;margin:6px 0;border:1.5px solid #2a2a2a;border-radius:12px;font-size:15px;background:#0a0a0a;color:#fff}
+button{width:100%;padding:13px;border:0;border-radius:999px;font-weight:800;font-size:15px;cursor:pointer;margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:active{transform:scale(.98)}
+.btn-olive,.btn-green{background:#7a9b5a;color:#fff}.btn-blue{background:#2563eb;color:#fff}.btn-gold{background:#f5c518;color:#111}.btn-purple{background:#7c3aed;color:#fff}.btn-whatsapp{background:#25D366;color:#fff}.btn-red{background:#dc2626;color:#fff}.btn-grey{background:#222;color:#fff}.btn-ghost{background:transparent;color:#fff;border:1.5px solid #555}
+.muted{color:#9a9a9a;font-size:12px}.chip{display:inline-block;background:#1a1a1a;border:1px solid #333;color:#f5c518;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:800;margin:2px}
+.hidden{display:none!important}.page{display:none}.page.active{display:block}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{flex:1;min-width:110px;background:#0a0a0a;border:1px solid #222;border-radius:16px;padding:13px;text-align:center}.stat b{display:block;font-size:16px;word-break:break-word}.stat small{color:#9a9a9a}
+.scroll{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px}.receipt{min-width:200px;max-width:230px;flex:0 0 auto;border:1px solid #2a2a2a;border-radius:16px;padding:10px;background:#0a0a0a}.receipt img{width:100%;height:140px;object-fit:cover;border-radius:12px;margin-top:6px;display:block}
+.person{border:1px solid #2a2a2a;border-radius:16px;padding:12px;margin:8px 0;background:#0a0a0a;overflow:hidden}
+.goal{border:1px solid #2a2a2a;border-radius:12px;padding:10px;margin:6px 0;background:#111}.bar{height:8px;background:#222;border-radius:99px;overflow:hidden;margin:7px 0}.fill{height:100%;background:#f5c518}
+.member{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid #2a2a2a;border-radius:14px;margin:6px 0;background:#0a0a0a;overflow:hidden}
+.leader{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #2a2a2a;border-radius:14px;margin-bottom:8px;background:#0a0a0a}.rank{width:30px;height:30px;border-radius:50%;background:#7a9b5a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0}.rank.gold{background:#f5c518;color:#111}.l-info{flex:1;min-width:0}
+.feed{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #222;align-items:center}.amt{margin-left:auto;font-weight:900;color:#f5c518;flex-shrink:0}
+.side-menu{position:fixed;inset:0;background:#0a0a0a;z-index:2000;transform:translateX(100%);transition:transform .3s;padding:20px;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.side-menu.open{transform:translateX(0)}
+.close-menu{position:absolute;top:14px;right:16px;width:44px;height:44px;background:#222;color:#fff;border-radius:50%;font-size:20px}
+.menu-head{text-align:center;padding:50px 0 20px}.menu-link{background:transparent;color:#fff;font-size:26px;font-weight:800;padding:12px}.menu-cta{max-width:320px;margin-top:22px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:3000;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}.sheet{background:#161616;width:100%;max-width:480px;border-radius:20px;padding:18px;border:1px solid #2a2a2a}.sheet img{width:100%;border-radius:12px;margin:10px 0}
+.footer{text-align:center;padding:20px 0;color:#9a9a9a;font-size:12px}
+</style>
 </head>
 <body>
-<header class="topbar"><div class="logo">NAKAWUKA<span class="dot">.</span></div><button class="hamburger" onclick="toggleMenu()" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
-<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
-<div class="side-menu" id="sideMenu">
-<button class="close-menu" onclick="toggleMenu()">✕</button>
-<div class="menu-head"><b>NAKAWUKA<span style="color:#f5c518">.</span></b><div class="muted">Save together, grow together</div><div id="menuRole" class="chip">Guest</div></div>
-<button class="menu-btn" onclick="showPage('dashboard')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Dashboard</button>
-<button class="menu-btn" onclick="showPage('members')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7a9b5a" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg> Members & Totals</button>
-<button class="menu-btn" onclick="showPage('top')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M12 13v3"/><path d="M8 21h8"/></svg> Top Savers</button>
-<button class="menu-btn" onclick="showPage('feed')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/></svg> Activity Feed</button>
-<button class="menu-btn" onclick="showPage('report')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7a9b5a" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg> Group Report</button>
-<button class="menu-btn" onclick="showPage('receipts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M6 3h12v18l-2-2-2 2-2-2-2 2-2-2-2 2V3z"/></svg> Receipts</button>
-<button class="menu-btn" onclick="showPage('about')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/></svg> About</button>
-<button class="menu-btn" onclick="toggleMenu();logout()" style="background:#2a1212!important;color:#ff6b6b!important">Logout</button>
-</div>
+<header class="topbar"><div class="logo">NAKAWUKA<span class="dot">.</span></div><button class="hamburger" onclick="toggleMenu()">☰</button></header>
+<div class="side-menu" id="sideMenu"><button class="close-menu" onclick="toggleMenu()">✕</button><div class="menu-head"><b>NAKAWUKA<span style="color:#f5c518">.</span></b><div class="muted">Save together, grow together</div><div id="menuRole" class="chip">Guest</div></div><button class="menu-link" onclick="showPage('dashboard')">Dashboard</button><button class="menu-link" onclick="showPage('members')">Members & Totals</button><button class="menu-link" onclick="showPage('top')">Top Savers</button><button class="menu-link" onclick="showPage('feed')">Activity Feed</button><button class="menu-link" onclick="showPage('report')">Group Report</button><button class="menu-link" onclick="showPage('receipts')">Receipts</button><button class="menu-link" onclick="showPage('about')">About</button><button class="btn-olive menu-cta" onclick="showPage('members')">Add Saving</button><button class="menu-link" style="color:#ff6b6b" onclick="toggleMenu();logout()">Logout</button></div>
 <div class="wrap">
-<!-- HERO LIKE UTONGA -->
-<div class="hero">
-<div class="hero-eyebrow">NAKAWUKA SSAKABUSOLO • KAMPALA</div>
-<h1>Save Today,<br><span class="yellow">Grow Tomorrow.</span></h1>
-<p>Small savings every week become big capital. Every shilling counts, every receipt is proof.</p>
-<div class="hero-actions"><button class="btn-olive" onclick="showPage('members')">Add Saving</button><button class="btn-ghost" onclick="showPage('report')">See the report</button></div>
-<div id="heroTotal" class="hero-total">Loading...</div>
-</div>
-<!-- CAMPAIGN LIKE UTONGA $54,050 / 54% -->
+<div class="hero"><div class="eyebrow">NAKAWUKA SSAKABUSOLO • KAMPALA</div><h1>Save Today,<br><span class="yellow">Grow Tomorrow.</span></h1><p>Small savings every week become big capital. Every shilling counts, every receipt is proof.</p><div class="hero-actions"><button class="btn-olive" onclick="showPage('members')">Add Saving</button><button class="btn-ghost" onclick="showPage('report')">See the report</button></div><div id="heroTotal" class="hero-total">Loading...</div></div>
 <div class="campaign"><div class="campaign-label">● GROUP SAVINGS CAMPAIGN</div><div class="campaign-row"><div><div id="campTotal" class="camp-big">UGX 0</div><div class="muted">OF UGX 1,000,000 GOAL</div></div><div id="campPct" class="camp-pct">0%</div></div><div class="progress"><div id="campBar" class="progress-fill" style="width:0%"></div></div><div class="campaign-stats"><div><b id="campMembers">0</b><span>MEMBERS</span></div><div><b id="campRecords">0</b><span>RECORDS</span></div><div><b id="campReceipts">0</b><span>RECEIPTS</span></div></div></div>
 <div id="status">Loading...</div>
-<div class="card" id="loginCard">
-<div class="card-label">WELCOME</div><h2>Who are you?</h2>
-<button class="btn-blue" onclick="showAdminLogin()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> I am Admin</button>
-<div id="adminLogin" class="hidden"><input id="adminPin" type="password" placeholder="Enter PIN"><button class="btn-blue" onclick="loginAdmin()">Login as Admin</button></div>
-<hr><label class="muted">Member — select your name</label>
-<select id="memberLoginSelect"></select><button class="btn-olive" onclick="loginMember()">View My Savings</button>
-</div>
+<div class="card" id="loginCard"><div class="card-label">WELCOME</div><h2>Who are you?</h2><button class="btn-blue" onclick="showAdminLogin()">I am Admin</button><div id="adminLogin" class="hidden"><input id="adminPin" type="password" placeholder="Enter PIN"><button class="btn-blue" onclick="loginAdmin()">Login as Admin</button></div><hr><label class="muted">Member — select your name</label><select id="memberLoginSelect"></select><button class="btn-olive" onclick="loginMember()">View My Savings</button></div>
 <button id="logoutBtn" class="btn-red hidden" onclick="logout()">Logout</button>
 <div id="adminArea" class="hidden">
 <div class="card"><div class="card-label">ADMIN • ADD</div><h2>Add Member</h2><input id="mName" placeholder="Full name"><input id="mPhone" placeholder="Phone"><button class="btn-blue" onclick="addMember()">+ Add Member</button></div>
@@ -49,28 +59,89 @@
 <div class="card"><div class="card-label">ADMIN • GOAL</div><h2>Add Goal For A Person</h2><select id="gMember"></select><input id="gTitle" placeholder="Goal"><input id="gTarget" type="number" placeholder="Target amount"><select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select><input id="gDeadline" type="date"><button class="btn-gold" onclick="addGoal()">Add Goal</button></div>
 <div class="card"><div class="card-label">ADMIN • ANNOUNCE</div><h2>Post Announcement / Meeting</h2><input id="aTitle" placeholder="Title"><textarea id="aMsg" placeholder="Message"></textarea><input id="aDate" type="date"><button class="btn-purple" onclick="addAnnouncement()">Post Announcement</button></div>
 </div>
-<div id="sec-dashboard" class="page-section active">
-<div class="card"><div class="card-label">DASHBOARD</div><h2>Your Group At A Glance</h2><div class="stats-row" id="statsRow"></div><div class="stats-row" id="statsRow2" style="margin-top:10px"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-grey" style="flex:1" onclick="exportCSV()">⬇ Export CSV</button><button class="btn-whatsapp" style="flex:1" onclick="shareWhatsAppGroup()">📲 WhatsApp</button><button class="btn-blue" style="flex:1" onclick="window.print()">🖨 Print / PDF</button></div></div>
-<div class="card"><div class="card-label">ANNOUNCEMENTS</div><h2>Announcements</h2><div id="annList"></div></div>
-<div class="card"><div class="card-label">GOALS</div><h2 id="goalTitle">My Goals</h2><div id="goalList"></div></div>
-</div>
-<div id="sec-members" class="page-section">
-<div class="card"><div class="card-label">MEMBERS</div><h2 id="memberTitle">Members & Totals</h2><input id="searchMember" placeholder="🔍 Search member..." oninput="render()"><div id="memberList"></div></div>
-<div class="card"><div class="card-label">SAVINGS</div><h2>Recent Savings</h2><div class="toolbar"><select id="filterMember" onchange="render()"><option value="">All Members</option></select><input id="filterDate" type="date" onchange="render()"><button class="btn-grey" onclick="clearFilters()">Clear</button></div><div id="saveList"></div></div>
-</div>
-<div id="sec-top" class="page-section"><div class="card"><div class="card-label">LEADERBOARD</div><h2>🏆 Top Savers</h2><div id="topList"></div></div></div>
-<div id="sec-feed" class="page-section"><div class="card"><div class="card-label">LIVE</div><h2>🔔 Activity Feed</h2><div id="feedList"></div></div></div>
-<div id="sec-report" class="page-section"><div class="card"><div class="card-label">TRANSPARENCY</div><h2>📊 Group Report Summary</h2><div id="reportBox"></div><div id="reportExtra"></div><button class="btn-whatsapp" onclick="shareWhatsAppGroup()">📲 Share Report on WhatsApp</button></div></div>
-<div id="sec-receipts" class="page-section"><div class="card"><div class="card-label">PROOF</div><h2>🧾 Receipts</h2><p class="muted">Tap any receipt to open full receipt. All photos from Supabase Storage are kept.</p><div id="receiptList"></div></div></div>
-<div id="sec-about" class="page-section"><div class="card"><div class="card-label">ABOUT</div><h2>About Nakawuka Ssakabusolo</h2>
-<p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
-<p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p>
-<p><b>Frequently Asked</b><br>Can I see my total? Yes, on Dashboard and Members.<br>Can I edit my saving? Only Admin can edit, to keep it safe.<br>What if I lose my receipt? Your photo in the app is your backup.</p>
-<p><b>Our Goal</b><br>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p>
-</div></div>
+<div id="page-dashboard" class="page active"><div class="card"><div class="card-label">DASHBOARD</div><h2>Your Group At A Glance</h2><div class="stats" id="statsRow"></div><div class="stats" id="statsRow2" style="margin-top:10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn-grey" style="flex:1" onclick="exportCSV()">⬇ Export CSV</button><button class="btn-whatsapp" style="flex:1" onclick="shareWhatsAppGroup()">📲 WhatsApp</button><button class="btn-blue" style="flex:1" onclick="window.print()">🖨 Print / PDF</button></div></div><div class="card"><div class="card-label">ANNOUNCEMENTS</div><h2>Announcements</h2><div id="annList"></div></div><div class="card"><div class="card-label">GOALS</div><h2 id="goalTitle">My Goals</h2><div id="goalList"></div></div></div>
+<div id="page-members" class="page"><div class="card"><div class="card-label">MEMBERS</div><h2 id="memberTitle">Members & Totals</h2><input id="searchMember" placeholder="🔍 Search member..." oninput="render()"><div id="memberList"></div></div><div class="card"><div class="card-label">SAVINGS</div><h2>Recent Savings</h2><select id="filterMember" onchange="render()"><option value="">All Members</option></select><input id="filterDate" type="date" onchange="render()"><button class="btn-grey" onclick="clearFilters()">Clear</button><div id="saveList"></div></div></div>
+<div id="page-top" class="page"><div class="card"><div class="card-label">LEADERBOARD</div><h2>🏆 Top Savers</h2><div id="topList"></div></div></div>
+<div id="page-feed" class="page"><div class="card"><div class="card-label">LIVE</div><h2>🔔 Activity Feed</h2><div id="feedList"></div></div></div>
+<div id="page-report" class="page"><div class="card"><div class="card-label">TRANSPARENCY</div><h2>📊 Group Report Summary</h2><div id="reportBox"></div><div id="reportExtra"></div><button class="btn-whatsapp" onclick="shareWhatsAppGroup()">📲 Share Report on WhatsApp</button></div></div>
+<div id="page-receipts" class="page"><div class="card"><div class="card-label">PROOF</div><h2>🧾 Receipts</h2><p class="muted">Tap any receipt to open full receipt. All photos from Supabase Storage are kept.</p><div id="receiptList"></div></div></div>
+<div id="page-about" class="page"><div class="card"><div class="card-label">ABOUT</div><h2>About Nakawuka Ssakabusolo</h2><p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p><p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p><p><b>Frequently Asked</b><br>Can I see my total? Yes, on Dashboard and Members.<br>Can I edit my saving? Only Admin can edit, to keep it safe.<br>What if I lose my receipt? Your photo in the app is your backup.</p><p><b>Our Goal</b><br>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p></div></div>
 <div class="footer"><b>NAKAWUKA<span style="color:#f5c518">.</span></b><p>Save today, shine tomorrow.<br>© 2026 Nakawuka Ssakabusolo. All rights reserved.</p></div>
 </div>
 <div id="receiptModal"></div>
-<script src="js/app.js"></script>
+<script>
+const ADMIN_PIN="1234";let sb=null,members=[],savings=[],goals=[],anns=[];let role=sessionStorage.getItem('role')||'';let myId=sessionStorage.getItem('myId')||'';
+function status(t){const e=document.getElementById('status');if(e)e.textContent=t}
+function showAdminLogin(){document.getElementById('adminLogin').classList.remove('hidden')}
+function toggleMenu(){var m=document.getElementById('sideMenu');if(!m)return;m.classList.toggle('open');document.body.style.overflow=m.classList.contains('open')?'hidden':''}
+function showPage(id){document.querySelectorAll('.page').forEach(function(e){e.classList.remove('active')});var p=document.getElementById('page-'+id);if(p)p.classList.add('active');var m=document.getElementById('sideMenu');if(m)m.classList.remove('open');document.body.style.overflow='';window.scrollTo({top:0,behavior:'smooth'})}
+function loginAdmin(){if(document.getElementById('adminPin').value===ADMIN_PIN){role='admin';sessionStorage.setItem('role','admin');applyRole();status('Welcome Admin')}else alert('Wrong PIN')}
+function loginMember(){const id=document.getElementById('memberLoginSelect').value;if(!id)return alert('Select your name');role='member';myId=id;sessionStorage.setItem('role','member');sessionStorage.setItem('myId',id);applyRole()}
+function logout(){role='';myId='';sessionStorage.clear();applyRole()}
+function applyRole(){const a=role==='admin',m=role==='member';document.getElementById('loginCard').classList.toggle('hidden',a||m);document.getElementById('logoutBtn').classList.toggle('hidden',!(a||m));document.getElementById('adminArea').classList.toggle('hidden',!a);const mt=document.getElementById('memberTitle');if(mt)mt.textContent=m?'My Total':'Members & Totals';const gt=document.getElementById('goalTitle');if(gt)gt.textContent=m?'My Goals':'Group Goals';const mr=document.getElementById('menuRole');if(mr)mr.textContent=a?'Admin':m?'Member: '+memberName(myId):'Guest';render()}
+async function init(){if(!window.APP_CONFIG||!window.APP_CONFIG.supabaseUrl||!window.APP_CONFIG.supabaseUrl.includes('http')){status('Please refresh the page.');return}try{sb=window.supabase.createClient(window.APP_CONFIG.supabaseUrl,window.APP_CONFIG.supabaseKey);await loadAll()}catch(e){status('Please refresh the page.')}}
+async function loadAll(){status('Loading...');const m=await sb.from('members').select('*').order('created_at');const s=await sb.from('savings').select('*').order('created_at',{ascending:false});const g=await sb.from('goals').select('*').order('created_at');const a=await sb.from('announcements').select('*').order('created_at',{ascending:false});if(m.error){status('Please refresh the page.');return}members=m.data||[];savings=s.data||[];goals=g.data||[];anns=a.data||[];document.getElementById('memberLoginSelect').innerHTML=members.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')||'<option value="">No members yet</option>';applyRole();status(role==='admin'?'Welcome':role==='member'?'Welcome, '+memberName(myId):'Please login above')}
+function memberName(id){const m=members.find(x=>x.id===id);return m?m.name:'Unknown'}
+function memberTotal(id){return savings.filter(x=>x.member_id===id).reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0)}
+function visibleMembers(){let l=role==='member'?members.filter(m=>m.id===myId):members;const q=(document.getElementById('searchMember')?.value||'').toLowerCase();if(q)l=l.filter(m=>m.name.toLowerCase().includes(q));return l}
+function visibleSavings(){let l=role==='member'?savings.filter(s=>s.member_id===myId):savings;const fm=document.getElementById('filterMember')?.value;if(fm)l=l.filter(s=>s.member_id===fm);const fd=document.getElementById('filterDate')?.value;if(fd)l=l.filter(s=>String(s.created_at).slice(0,10)===fd);return l}
+function visibleGoals(){return role==='member'?goals.filter(g=>g.member_id===myId):goals}
+function clearFilters(){const f=document.getElementById('filterMember');if(f)f.value='';const d=document.getElementById('filterDate');if(d)d.value='';const s=document.getElementById('searchMember');if(s)s.value='';render()}
+function fmt(n){return Number(n||0).toLocaleString()}
+function isToday(d){return new Date(d).toDateString()===new Date().toDateString()}function isMonth(d){const a=new Date(d),b=new Date();return a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear()}function isYear(d){return new Date(d).getFullYear()===new Date().getFullYear()}
+function render(){
+if(!members)return;
+const opts=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+const sm=document.getElementById('sMember');if(sm)sm.innerHTML=opts||'<option>No members</option>';
+const gm=document.getElementById('gMember');if(gm)gm.innerHTML=opts||'<option>No members</option>';
+const fm=document.getElementById('filterMember');if(fm){const c=fm.value;fm.innerHTML='<option value="">All Members</option>'+opts;fm.value=c}
+const show=role==='member'?savings.filter(s=>s.member_id===myId):savings;
+const total=show.reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0);
+const dep=show.filter(x=>x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+const wit=show.filter(x=>x.type==='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+const shots=show.filter(x=>x.receipt_url).length;
+const today=show.filter(x=>isToday(x.created_at)&&x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+const month=show.filter(x=>isMonth(x.created_at)&&x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+const year=show.filter(x=>isYear(x.created_at)&&x.type!=='withdraw').reduce((t,x)=>t+Number(x.amount),0);
+document.getElementById('heroTotal').textContent=(role==='member'?'My Total: UGX ':'Total Savings: UGX ')+fmt(total)+' • Members: '+(role==='member'?1:members.length)+' • Records: '+show.length;
+const GOAL=1000000;const pct=GOAL>0?Math.min(100,Math.round(total/GOAL*100)):0;
+document.getElementById('campTotal').textContent='UGX '+fmt(total);
+document.getElementById('campPct').textContent=pct+'%';
+document.getElementById('campBar').style.width=pct+'%';
+document.getElementById('campMembers').textContent=role==='member'?1:members.length;
+document.getElementById('campRecords').textContent=show.length;
+document.getElementById('campReceipts').textContent=shots;
+document.getElementById('statsRow').innerHTML=`<div class="stat"><small>${role==='member'?'My Total':'Total Savings'}</small><b>UGX ${fmt(total)}</b></div><div class="stat"><small>Members</small><b>${role==='member'?1:members.length}</b></div><div class="stat"><small>Records</small><b>${show.length}</b></div><div class="stat"><small>Receipts</small><b>${shots}</b></div>`;
+document.getElementById('statsRow2').innerHTML=`<div class="stat"><small>Today</small><b>UGX ${fmt(today)}</b></div><div class="stat"><small>This Month</small><b>UGX ${fmt(month)}</b></div><div class="stat"><small>This Year</small><b>UGX ${fmt(year)}</b></div><div class="stat"><small>Withdrawals</small><b>UGX ${fmt(wit)}</b></div>`;
+document.getElementById('memberList').innerHTML=visibleMembers().map(m=>`<div class="member"><div><b>${m.name}</b><div class="muted">${role==='admin'?(m.phone||''):''} • Total UGX ${fmt(memberTotal(m.id))}</div><span class="chip">${savings.filter(s=>s.member_id===m.id).length} records</span><span class="chip">📸 ${savings.filter(s=>s.member_id===m.id&&s.receipt_url).length} receipts</span></div>${role==='admin'?`<div><button class="btn-whatsapp" style="width:auto" onclick="shareWhatsAppMember('${m.id}')">📲</button></div>`:''}</div>`).join('')||'No data yet.';
+const gg={};visibleGoals().forEach(g=>{if(!gg[g.member_id])gg[g.member_id]=[];gg[g.member_id].push(g)});
+document.getElementById('goalList').innerHTML=Object.keys(gg).map(mid=>`<div class="person"><b>${role==='member'?'You':memberName(mid)}</b>${gg[mid].map(g=>{const saved=Math.max(0,memberTotal(g.member_id));const p=g.target>0?Math.min(100,Math.round(saved/Number(g.target)*100)):0;return `<div class="goal"><b>${g.icon||'🎯'} ${g.title}</b><div class="muted">Saved UGX ${fmt(saved)} / Target UGX ${fmt(g.target)} • ${g.deadline||''}</div><div class="bar"><div class="fill" style="width:${p}%"></div></div><div class="muted">${p}%</div>${role==='admin'?`<button class="btn-red" onclick="deleteGoal('${g.id}')">Delete Goal</button>`:''}</div>`}).join('')}</div>`).join('')||'No goals yet.';
+document.getElementById('annList').innerHTML=anns.map(a=>`<div style="border-top:1px solid #222;padding:8px 0"><b>${a.title||''}</b><div>${a.message||''}</div><div class="muted">${a.meeting_date||''}</div>${role==='admin'?`<button class="btn-red" onclick="deleteAnn('${a.id}')">Delete</button> <button class="btn-whatsapp" onclick="shareWhatsAppAnn('${a.id}')">Share</button>`:''}</div>`).join('')||'No announcements.';
+const grouped={};visibleSavings().slice(0,100).forEach(s=>{if(!grouped[s.member_id])grouped[s.member_id]=[];grouped[s.member_id].push(s)});
+document.getElementById('saveList').innerHTML=Object.keys(grouped).map(mid=>`<div class="person"><b>${role==='member'?'You':memberName(mid)}</b> • Total UGX ${fmt(memberTotal(mid))}<div class="scroll">${grouped[mid].map(s=>`<div class="receipt"><b>${s.type} • UGX ${fmt(s.amount)}</b><div class="muted">${s.note||''} • ${new Date(s.created_at).toLocaleString()}</div>${s.receipt_url?`<img src="${s.receipt_url}" onclick="viewReceipt('${s.id}')">`:`<div class="muted">No receipt</div>`}<button class="btn-green" onclick="viewReceipt('${s.id}')">View Receipt</button>${role==='admin'?`<button class="btn-red" onclick="deleteSaving('${s.id}')">Delete</button>`:''}</div>`).join('')}</div></div>`).join('')||'No savings yet.';
+document.getElementById('receiptList').innerHTML=`<div class="scroll">${visibleSavings().filter(s=>s.receipt_url).slice(0,50).map(s=>`<div class="receipt"><img src="${s.receipt_url}" onclick="viewReceipt('${s.id}')"><b>${role==='member'?'You':memberName(s.member_id)}</b><div class="muted">UGX ${fmt(s.amount)}</div></div>`).join('')}</div>`||'No receipts yet.';
+const sorted=[...visibleMembers()].map(m=>({name:role==='member'?'You':m.name,total:memberTotal(m.id),count:savings.filter(s=>s.member_id===m.id).length})).sort((a,b)=>b.total-a.total);const max=sorted[0]?.total||1;
+document.getElementById('topList').innerHTML=sorted.map((p,i)=>`<div class="leader"><div class="rank ${i===0?'gold':''}">${i+1}</div><div class="l-info"><b>${p.name}</b><div class="muted">${p.count} records</div><div class="bar"><div class="fill" style="width:${Math.round(p.total/max*100)}%"></div></div></div><b>UGX ${fmt(p.total)}</b></div>`).join('')||'No savers yet.';
+document.getElementById('feedList').innerHTML=visibleSavings().slice(0,20).map(s=>`<div class="feed"><span>${s.type==='withdraw'?'🔴':'🟢'}</span><div><b>${role==='member'?'You':memberName(s.member_id)}</b><div class="muted">${s.note||s.type} • ${new Date(s.created_at).toLocaleString()}</div></div><span class="amt">${s.type==='withdraw'?'-':'+'} UGX ${fmt(s.amount)}</span></div>`).join('')||'No activity yet.';
+document.getElementById('reportBox').innerHTML=`<p><b>Total:</b> UGX ${fmt(total)}</p><p><b>Deposits:</b> UGX ${fmt(dep)} • <b>Withdrawals:</b> UGX ${fmt(wit)}</p><p><b>Members:</b> ${role==='member'?1:members.length} • <b>Records:</b> ${show.length} • <b>Receipts:</b> ${shots}</p><p><b>Today:</b> UGX ${fmt(today)} • <b>Month:</b> UGX ${fmt(month)} • <b>Year:</b> UGX ${fmt(year)}</p>`;
+const next=anns.filter(a=>a.meeting_date&&new Date(a.meeting_date)>=new Date()).sort((a,b)=>new Date(a.meeting_date)-new Date(b.meeting_date))[0];document.getElementById('reportExtra').innerHTML=`<div class="card"><b>Upcoming Meeting</b><p>${next?next.title+' — '+next.meeting_date+'<br>'+(next.message||''): 'No upcoming meeting posted.'}</p></div>`;
+}
+function viewReceipt(id){const s=savings.find(x=>String(x.id)===String(id));if(!s)return;document.getElementById('receiptModal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeReceipt()"><div class="sheet"><h2 style="text-align:center;margin:0">Nakawuka Ssakabusolo</h2><p class="muted" style="text-align:center">Save today, shine tomorrow.</p><hr><p><b>Member:</b> ${memberName(s.member_id)}</p><p><b>Amount:</b> UGX ${fmt(s.amount)} (${s.type})</p><p><b>Date:</b> ${new Date(s.created_at).toLocaleString()}</p><p><b>Note:</b> ${s.note||'-'}</p><p><b>Ref:</b> ${String(s.id).slice(0,8).toUpperCase()}</p>${s.receipt_url?`<img src="${s.receipt_url}">`:'<p class="muted">No receipt photo</p>'}<button class="btn-blue" onclick="window.print()">Print / Save PDF</button><button class="btn-whatsapp" onclick="shareWhatsAppReceipt('${s.id}')">Share on WhatsApp</button><button class="btn-grey" onclick="closeReceipt()">Close</button></div></div>`}
+function closeReceipt(){document.getElementById('receiptModal').innerHTML=''}
+function exportCSV(){const rows=[['Date','Member','Type','Amount','Note']];visibleSavings().forEach(s=>rows.push([new Date(s.created_at).toLocaleString(),memberName(s.member_id),s.type,s.amount,(s.note||'').replace(/,/g,' ')]));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='nakawuka-savings.csv';a.click()}
+function shareWhatsAppGroup(){const total=savings.reduce((t,x)=>t+(x.type==='withdraw'?-Number(x.amount):Number(x.amount)),0);const txt=`Nakawuka Ssakabusolo\nTotal: UGX ${fmt(total)}\nMembers: ${members.length}\nRecords: ${savings.length}`;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+function shareWhatsAppMember(id){const txt=`Nakawuka Ssakabusolo\nMember: ${memberName(id)}\nTotal: UGX ${fmt(memberTotal(id))}`;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+function shareWhatsAppAnn(id){const a=anns.find(x=>String(x.id)===String(id));if(!a)return;window.open('https://wa.me/?text='+encodeURIComponent(`${a.title||''}\n${a.message||''}\nMeeting: ${a.meeting_date||'TBA'}`),'_blank')}
+function shareWhatsAppReceipt(id){const s=savings.find(x=>String(x.id)===String(id));if(!s)return;window.open('https://wa.me/?text='+encodeURIComponent(`Receipt\nMember: ${memberName(s.member_id)}\nAmount: UGX ${fmt(s.amount)}`),'_blank')}
+async function addMember(){const name=document.getElementById('mName').value.trim();const phone=document.getElementById('mPhone').value.trim();if(!name)return alert('Enter name');const {error}=await sb.from('members').insert({name,phone});if(error)return alert('Could not save.');document.getElementById('mName').value='';document.getElementById('mPhone').value='';await loadAll()}
+async function addSaving(){const member_id=document.getElementById('sMember').value;const amount=Number(document.getElementById('sAmount').value);const type=document.getElementById('sType').value;const note=document.getElementById('sNote').value.trim();if(!member_id||!amount)return alert('Select member + amount');status('Saving...');let receipt_url=null;const file=document.getElementById('sFile').files[0];if(file){const path=Date.now()+'_'+file.name.replace(/\s+/g,'_');const up=await sb.storage.from('receipts').upload(path,file);if(up.error)return alert('Could not upload photo.');receipt_url=sb.storage.from('receipts').getPublicUrl(path).data.publicUrl}const {error}=await sb.from('savings').insert({member_id,amount,type,note,receipt_url});if(error)return alert('Could not save.');document.getElementById('sAmount').value='';document.getElementById('sNote').value='';document.getElementById('sFile').value='';await loadAll()}
+async function addGoal(){const member_id=document.getElementById('gMember').value;const title=document.getElementById('gTitle').value.trim();const target=Number(document.getElementById('gTarget').value);const icon=document.getElementById('gIcon').value;const deadline=document.getElementById('gDeadline').value||null;if(!member_id||!title||!target)return alert('Fill goal + target');const {error}=await sb.from('goals').insert({member_id,title,target,icon,deadline});if(error)return alert('Could not save.');document.getElementById('gTitle').value='';document.getElementById('gTarget').value='';await loadAll()}
+async function addAnnouncement(){const title=document.getElementById('aTitle').value.trim();const message=document.getElementById('aMsg').value.trim();const meeting_date=document.getElementById('aDate').value||null;if(!message)return alert('Enter message');const {error}=await sb.from('announcements').insert({title,message,meeting_date});if(error)return alert('Could not save.');document.getElementById('aTitle').value='';document.getElementById('aMsg').value='';await loadAll()}
+async function deleteMember(id){if(!confirm('Delete member? Export CSV first.'))return;await sb.from('members').delete().eq('id',id);await loadAll()}
+async function deleteSaving(id){if(!confirm('Delete saving?'))return;await sb.from('savings').delete().eq('id',id);await loadAll()}
+async function deleteGoal(id){if(!confirm('Delete goal?'))return;await sb.from('goals').delete().eq('id',id);await loadAll()}
+async function deleteAnn(id){await sb.from('announcements').delete().eq('id',id);await loadAll()}
+init();
+</script>
 </body>
 </html>
