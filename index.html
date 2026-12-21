@@ -7,72 +7,68 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <link rel="stylesheet" href="style.css">
-<style>
-body{background:#eef4f0!important;color:#0f172a!important}
-.page-section{display:none!important}.page-section.active{display:block!important}
-.hidden{display:none!important}
-.side-menu{left:-285px!important}.side-menu.open{left:0!important}
-.menu-overlay{display:none!important}.menu-overlay.show{display:block!important}
-.wrap{max-width:520px!important;margin:0 auto!important}
-.card{margin:0 0 12px!important}
-.stats-row{display:flex!important;gap:10px!important;flex-wrap:wrap!important;margin:0!important}
-.stat-card{flex:1!important;min-width:110px!important}
-.ic{width:20px;height:20px;flex-shrink:0;vertical-align:middle}
-.menu-btn{display:flex!important;align-items:center;gap:10px!important}
-</style>
 </head>
 <body>
-<header><button class="hamburger" onclick="toggleMenu()" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div style="flex:1"><h1>Nakawuka Ssakabusolo</h1><p>Save today, shine tomorrow.</p></div></header>
+<header class="topbar"><div class="logo">NAKAWUKA<span class="dot">.</span></div><button class="hamburger" onclick="toggleMenu()" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></header>
 <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu()"></div>
 <div class="side-menu" id="sideMenu">
 <button class="close-menu" onclick="toggleMenu()">✕</button>
-<div style="text-align:center;padding:10px 0;border-bottom:1px solid #eee"><b>Nakawuka Ssakabusolo</b><div class="muted">Save together, grow together</div><div id="menuRole" class="chip">Guest</div></div>
-<button class="menu-btn" onclick="showPage('dashboard')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Dashboard</button>
-<button class="menu-btn" onclick="showPage('members')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 15.2c2.6-.3 5.5 1.2 5.5 4.8"/></svg> Members & Totals</button>
-<button class="menu-btn" onclick="showPage('top')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M8 5H5a3 3 0 003 4M16 5h3a3 3 0 01-3 4"/><path d="M12 13v3"/><path d="M8 21h8M9 18h6"/></svg> Top Savers</button>
-<button class="menu-btn" onclick="showPage('feed')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 004 0"/></svg> Activity Feed</button>
-<button class="menu-btn" onclick="showPage('report')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg> Group Report</button>
-<button class="menu-btn" onclick="showPage('receipts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M6 3h12v18l-2-2-2 2-2-2-2 2-2-2-2 2V3z"/><path d="M9 8h6M9 12h6"/></svg> Receipts</button>
-<button class="menu-btn" onclick="showPage('about')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="1" fill="#64748b"/></svg> About</button>
-<button class="menu-btn" onclick="toggleMenu();logout()" style="background:#fee2e2!important;color:#dc2626!important"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M15 3h4a1 1 0 011 1v16a1 1 0 01-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/></svg> Logout</button>
+<div class="menu-head"><b>NAKAWUKA<span style="color:#f5c518">.</span></b><div class="muted">Save together, grow together</div><div id="menuRole" class="chip">Guest</div></div>
+<button class="menu-btn" onclick="showPage('dashboard')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Dashboard</button>
+<button class="menu-btn" onclick="showPage('members')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7a9b5a" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/></svg> Members & Totals</button>
+<button class="menu-btn" onclick="showPage('top')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M8 4h8v5a4 4 0 01-8 0V4z"/><path d="M12 13v3"/><path d="M8 21h8"/></svg> Top Savers</button>
+<button class="menu-btn" onclick="showPage('feed')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/></svg> Activity Feed</button>
+<button class="menu-btn" onclick="showPage('report')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7a9b5a" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg> Group Report</button>
+<button class="menu-btn" onclick="showPage('receipts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f5c518" stroke-width="2"><path d="M6 3h12v18l-2-2-2 2-2-2-2 2-2-2-2 2V3z"/></svg> Receipts</button>
+<button class="menu-btn" onclick="showPage('about')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/></svg> About</button>
+<button class="menu-btn" onclick="toggleMenu();logout()" style="background:#2a1212!important;color:#ff6b6b!important">Logout</button>
 </div>
 <div class="wrap">
-<div class="hero-premium"><h1>💰 Nakawuka Ssakabusolo</h1><p>Save today, shine tomorrow. Every shilling counts, every receipt is proof.</p><div id="heroTotal" class="muted" style="color:#fff;margin-top:8px">Loading...</div></div>
+<!-- HERO LIKE UTONGA -->
+<div class="hero">
+<div class="hero-eyebrow">NAKAWUKA SSAKABUSOLO • KAMPALA</div>
+<h1>Save Today,<br><span class="yellow">Grow Tomorrow.</span></h1>
+<p>Small savings every week become big capital. Every shilling counts, every receipt is proof.</p>
+<div class="hero-actions"><button class="btn-olive" onclick="showPage('members')">Add Saving</button><button class="btn-ghost" onclick="showPage('report')">See the report</button></div>
+<div id="heroTotal" class="hero-total">Loading...</div>
+</div>
+<!-- CAMPAIGN LIKE UTONGA $54,050 / 54% -->
+<div class="campaign"><div class="campaign-label">● GROUP SAVINGS CAMPAIGN</div><div class="campaign-row"><div><div id="campTotal" class="camp-big">UGX 0</div><div class="muted">OF UGX 1,000,000 GOAL</div></div><div id="campPct" class="camp-pct">0%</div></div><div class="progress"><div id="campBar" class="progress-fill" style="width:0%"></div></div><div class="campaign-stats"><div><b id="campMembers">0</b><span>MEMBERS</span></div><div><b id="campRecords">0</b><span>RECORDS</span></div><div><b id="campReceipts">0</b><span>RECEIPTS</span></div></div></div>
 <div id="status">Loading...</div>
 <div class="card" id="loginCard">
-<h2>Welcome — Who are you?</h2>
+<div class="card-label">WELCOME</div><h2>Who are you?</h2>
 <button class="btn-blue" onclick="showAdminLogin()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg> I am Admin</button>
 <div id="adminLogin" class="hidden"><input id="adminPin" type="password" placeholder="Enter PIN"><button class="btn-blue" onclick="loginAdmin()">Login as Admin</button></div>
-<hr><label class="muted">Member — select your name to view your savings</label>
-<select id="memberLoginSelect"></select><button class="btn-green" onclick="loginMember()">View My Savings</button>
+<hr><label class="muted">Member — select your name</label>
+<select id="memberLoginSelect"></select><button class="btn-olive" onclick="loginMember()">View My Savings</button>
 </div>
 <button id="logoutBtn" class="btn-red hidden" onclick="logout()">Logout</button>
 <div id="adminArea" class="hidden">
-<div class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg> Add Member</h2><input id="mName" placeholder="Full name"><input id="mPhone" placeholder="Phone"><button class="btn-blue" onclick="addMember()">+ Add Member</button></div>
-<div class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg> Add Saving + Receipt</h2><select id="sMember"></select><input id="sAmount" type="number" placeholder="Amount"><select id="sType"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select><input id="sNote" placeholder="Note"><label class="muted">Receipt photo (optional)</label><input id="sFile" type="file" accept="image/*"><button class="btn-green" onclick="addSaving()">Save Saving</button></div>
-<div class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="#f59e0b"/></svg> Add Goal For A Person</h2><select id="gMember"></select><input id="gTitle" placeholder="Goal"><input id="gTarget" type="number" placeholder="Target amount"><select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select><input id="gDeadline" type="date"><button class="btn-gold" onclick="addGoal()">Add Goal</button></div>
-<div class="card"><h2><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2"><path d="M4 6h16v10H9l-5 4V6z"/></svg> Post Announcement / Meeting</h2><input id="aTitle" placeholder="Title"><textarea id="aMsg" placeholder="Message"></textarea><input id="aDate" type="date"><button class="btn-purple" onclick="addAnnouncement()">Post Announcement</button></div>
+<div class="card"><div class="card-label">ADMIN • ADD</div><h2>Add Member</h2><input id="mName" placeholder="Full name"><input id="mPhone" placeholder="Phone"><button class="btn-blue" onclick="addMember()">+ Add Member</button></div>
+<div class="card"><div class="card-label">ADMIN • SAVE</div><h2>Add Saving + Receipt</h2><select id="sMember"></select><input id="sAmount" type="number" placeholder="Amount"><select id="sType"><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select><input id="sNote" placeholder="Note"><label class="muted">Receipt photo (optional)</label><input id="sFile" type="file" accept="image/*"><button class="btn-olive" onclick="addSaving()">Save Saving</button></div>
+<div class="card"><div class="card-label">ADMIN • GOAL</div><h2>Add Goal For A Person</h2><select id="gMember"></select><input id="gTitle" placeholder="Goal"><input id="gTarget" type="number" placeholder="Target amount"><select id="gIcon"><option value="🎯">🎯 Target</option><option value="🏠">🏠 House / Land</option><option value="🎓">🎓 School</option><option value="🚗">🚗 Car / Boda</option><option value="💍">💍 Wedding</option><option value="🏥">🏥 Health</option><option value="🛒">🛒 Business</option></select><input id="gDeadline" type="date"><button class="btn-gold" onclick="addGoal()">Add Goal</button></div>
+<div class="card"><div class="card-label">ADMIN • ANNOUNCE</div><h2>Post Announcement / Meeting</h2><input id="aTitle" placeholder="Title"><textarea id="aMsg" placeholder="Message"></textarea><input id="aDate" type="date"><button class="btn-purple" onclick="addAnnouncement()">Post Announcement</button></div>
 </div>
 <div id="sec-dashboard" class="page-section active">
-<div class="card"><h2>📊 Dashboard</h2><div class="stats-row" id="statsRow"></div><div class="stats-row" id="statsRow2" style="margin-top:10px"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-grey" style="flex:1" onclick="exportCSV()">⬇ Export CSV</button><button class="btn-whatsapp" style="flex:1" onclick="shareWhatsAppGroup()">📲 WhatsApp</button><button class="btn-blue" style="flex:1" onclick="window.print()">🖨 Print / PDF</button></div></div>
-<div class="card"><h2>Announcements</h2><div id="annList"></div></div>
-<div class="card"><h2 id="goalTitle">My Goals</h2><div id="goalList"></div></div>
+<div class="card"><div class="card-label">DASHBOARD</div><h2>Your Group At A Glance</h2><div class="stats-row" id="statsRow"></div><div class="stats-row" id="statsRow2" style="margin-top:10px"></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-grey" style="flex:1" onclick="exportCSV()">⬇ Export CSV</button><button class="btn-whatsapp" style="flex:1" onclick="shareWhatsAppGroup()">📲 WhatsApp</button><button class="btn-blue" style="flex:1" onclick="window.print()">🖨 Print / PDF</button></div></div>
+<div class="card"><div class="card-label">ANNOUNCEMENTS</div><h2>Announcements</h2><div id="annList"></div></div>
+<div class="card"><div class="card-label">GOALS</div><h2 id="goalTitle">My Goals</h2><div id="goalList"></div></div>
 </div>
 <div id="sec-members" class="page-section">
-<div class="card"><h2 id="memberTitle">Members & Totals</h2><input id="searchMember" placeholder="🔍 Search member..." oninput="render()"><div id="memberList"></div></div>
-<div class="card"><h2>Recent Savings</h2><div class="toolbar"><select id="filterMember" onchange="render()"><option value="">All Members</option></select><input id="filterDate" type="date" onchange="render()"><button class="btn-grey" onclick="clearFilters()">Clear</button></div><div id="saveList"></div></div>
+<div class="card"><div class="card-label">MEMBERS</div><h2 id="memberTitle">Members & Totals</h2><input id="searchMember" placeholder="🔍 Search member..." oninput="render()"><div id="memberList"></div></div>
+<div class="card"><div class="card-label">SAVINGS</div><h2>Recent Savings</h2><div class="toolbar"><select id="filterMember" onchange="render()"><option value="">All Members</option></select><input id="filterDate" type="date" onchange="render()"><button class="btn-grey" onclick="clearFilters()">Clear</button></div><div id="saveList"></div></div>
 </div>
-<div id="sec-top" class="page-section"><div class="card"><h2>🏆 Top Savers</h2><div id="topList"></div></div></div>
-<div id="sec-feed" class="page-section"><div class="card"><h2>🔔 Activity Feed</h2><div id="feedList"></div></div></div>
-<div id="sec-report" class="page-section"><div class="card"><h2>📊 Group Report Summary</h2><div id="reportBox"></div><div id="reportExtra"></div><button class="btn-whatsapp" onclick="shareWhatsAppGroup()">📲 Share Report on WhatsApp</button></div></div>
-<div id="sec-receipts" class="page-section"><div class="card"><h2>🧾 Receipts</h2><p class="muted">Tap any receipt in Members to open full receipt. All photos from Supabase Storage are kept.</p><div id="receiptList"></div></div></div>
-<div id="sec-about" class="page-section"><div class="card"><h2>About Nakawuka Ssakabusolo</h2>
+<div id="sec-top" class="page-section"><div class="card"><div class="card-label">LEADERBOARD</div><h2>🏆 Top Savers</h2><div id="topList"></div></div></div>
+<div id="sec-feed" class="page-section"><div class="card"><div class="card-label">LIVE</div><h2>🔔 Activity Feed</h2><div id="feedList"></div></div></div>
+<div id="sec-report" class="page-section"><div class="card"><div class="card-label">TRANSPARENCY</div><h2>📊 Group Report Summary</h2><div id="reportBox"></div><div id="reportExtra"></div><button class="btn-whatsapp" onclick="shareWhatsAppGroup()">📲 Share Report on WhatsApp</button></div></div>
+<div id="sec-receipts" class="page-section"><div class="card"><div class="card-label">PROOF</div><h2>🧾 Receipts</h2><p class="muted">Tap any receipt to open full receipt. All photos from Supabase Storage are kept.</p><div id="receiptList"></div></div></div>
+<div id="sec-about" class="page-section"><div class="card"><div class="card-label">ABOUT</div><h2>About Nakawuka Ssakabusolo</h2>
 <p>We save together to grow together. Save any time, any day. Minimum 1,000 UGX. Every screenshot is kept as proof for every member.</p>
 <p><b>Group Rules:</b><br>1. Save from 1,000 UGX and above<br>2. Always keep your receipt / screenshot<br>3. Admin only can add / edit<br>4. Members can view & download<br>5. Respect each other — money matters are private to the group</p>
 <p><b>Frequently Asked</b><br>Can I see my total? Yes, on Dashboard and Members.<br>Can I edit my saving? Only Admin can edit, to keep it safe.<br>What if I lose my receipt? Your photo in the app is your backup.</p>
 <p><b>Our Goal</b><br>Small savings every week become big capital. Stay consistent, keep proof, grow together.</p>
 </div></div>
-<div class="card" style="text-align:center"><small>Real App • Data from Supabase • Zero Data Loss</small></div>
+<div class="footer"><b>NAKAWUKA<span style="color:#f5c518">.</span></b><p>Save today, shine tomorrow.<br>© 2026 Nakawuka Ssakabusolo. All rights reserved.</p></div>
 </div>
 <div id="receiptModal"></div>
 <script src="js/app.js"></script>
